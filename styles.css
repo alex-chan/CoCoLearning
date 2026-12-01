@@ -2084,3 +2084,100 @@ body {
   border-radius: 16px;
   border: 2px dashed #cbeeff;
 }
+
+
+/* =========================================================
+   PEP Textbook Additions: Queue, Hundred Chart Cross, Parens
+   ========================================================= */
+
+.queue-track {
+  background: linear-gradient(180deg, #effaff 0%, #f5fff7 100%);
+  border: 3px solid #bce4ff;
+  border-radius: 22px;
+  padding: 20px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.queue-card {
+  width: 82px;
+  height: 90px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 3px solid #e2ecfa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.35rem;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #d5e2f2;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.queue-card:hover { transform: translateY(-4px); border-color: var(--purple); }
+.queue-card.anchor { background: #fff8d9; border-color: #ffbe0b; box-shadow: 0 5px 0 #e0a82e; }
+.queue-card.correct { background: #d7fff1; border-color: var(--mint); animation: popBounce 0.45s ease; }
+.queue-card.wrong { background: #ffe5e5; border-color: var(--coral); animation: shake 0.4s ease; }
+
+.hundred-cross {
+  display: grid;
+  grid-template-columns: repeat(3, 76px);
+  grid-template-rows: repeat(3, 68px);
+  gap: 8px;
+  margin: 0 auto;
+  padding: 14px;
+  background: #f5f9ff;
+  border: 3px solid #c7dcff;
+  border-radius: 22px;
+}
+
+.hc-cell {
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.65rem;
+  font-weight: 900;
+  background: #ffffff;
+  border: 3px solid #dbe6f7;
+  color: var(--text-dark);
+}
+
+.hc-cell.empty {
+  background: transparent;
+  border-color: transparent;
+}
+
+.hc-cell.center {
+  background: #fff5d6;
+  border-color: #ffd166;
+  color: #5c3a00;
+}
+
+.hc-cell.missing {
+  background: #e6f9ff;
+  border: 3px dashed var(--sky-dark);
+  color: var(--sky-dark);
+}
+
+.hc-cell.missing.solved {
+  background: var(--mint);
+  border-style: solid;
+  border-color: var(--mint-dark);
+  color: #ffffff;
+  animation: popBounce 0.45s ease;
+}
+
+.parens-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff0f6;
+  border: 3px solid #ff8fa3;
+  border-radius: 22px;
+  padding: 6px 14px;
+}

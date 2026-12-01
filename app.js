@@ -456,10 +456,10 @@
 
     switch (level.id) {
       // ---- 一年级上册 · 20 课 (Lessons 1–20) ----
-      case 1:  return renderCountQ(level, 1, 5);
+      case 1:  return qi < 3 ? renderCountQ(level, 1, 5) : renderOrdinalQ(level);
       case 2:  return renderCountQ(level, 6, 10);
       case 3:  return renderCompareQ(level, 1, 10);
-      case 4:  return renderPositionQ(level);
+      case 4:  return qi < 3 ? renderPositionQ(level) : renderFrontBehindQ(level);
       case 5:  return renderBondQ(level, 3, 5);
       case 6:  return renderCalcQ(level, { mode: 'add5' });
       case 7:  return renderCalcQ(level, { mode: 'sub5zero' });
@@ -467,7 +467,7 @@
       case 9:  return renderBondQ(level, 6, 10);
       case 10: return renderCalcQ(level, { mode: 'add10' });
       case 11: return renderCalcQ(level, { mode: 'sub10' });
-      case 12: return renderChainCalcQ(level, false);
+      case 12: return renderChainCalcQ(level, false, qi < 3 ? 'add' : 'sub');
       case 13: return renderChainCalcQ(level, true);
       case 14: return renderBundlesQ(level, 11, 20);
       case 15: return renderCompareQ(level, 11, 20);
@@ -479,7 +479,7 @@
         if (qi === 0) return renderPositionQ(level);
         if (qi === 1) return render3DShapeQ(level);
         if (qi === 2) return renderClockQ(level);
-        if (qi === 3) return renderChainCalcQ(level, true);
+        if (qi === 3) return renderChainCalcQ(level, false, 'add');
         return renderCalcQ(level, { mode: 'makeTen876' });
 
       // ---- 一年级下册 · 20 课 (Lessons 21–40) ----
@@ -494,17 +494,17 @@
       case 29: return renderSortQ(level, false);
       case 30: return renderBundlesQ(level, 10, 100, true);
       case 31: return renderBundlesQ(level, 21, 99, false);
-      case 32: return renderCompareQ(level, 21, 99);
+      case 32: return qi < 3 ? renderCompareQ(level, 21, 99) : renderHundredChartQ(level);
       case 33: return renderCalcQ(level, { mode: 'tensAddSub' });
-      case 34: return renderMoneyQ(level, 'wallet');
+      case 34: return qi < 3 ? renderMoneyQ(level, 'wallet') : renderYuanJiaoQ(level);
       case 35: return renderMoneyQ(level, 'shop');
       case 36: return renderChangeQ(level);
-      case 37: return renderHalfClockQ(level);
+      case 37: return renderParensQ(level);
       case 38: return renderCalcQ(level, { mode: 'twoDigitAddSub' });
       case 39: return renderPatternQ(level);
       case 40: // Grade 1 Grand Finale (5 capstone challenges!)
         if (qi === 0) return renderShapePuzzleQ(level);
-        if (qi === 1) return renderHalfClockQ(level);
+        if (qi === 1) return renderParensQ(level);
         if (qi === 2) return renderChangeQ(level);
         if (qi === 3) return renderPatternQ(level);
         return renderCalcQ(level, { mode: 'twoDigitAddSub' });
@@ -667,8 +667,8 @@
       ans = a + b;
     } else if (opts.mode === 'makeTen876') {
       op = '+';
-      a = pickRandom([8, 7, 6]);
-      b = randInt(11 - a, 9);
+      a = pickRandom([8, 7, 6, 5, 4, 3, 2]);
+      b = randInt(Math.max(2, 11 - a), 9);
       ans = a + b;
     } else if (opts.mode === 'sub9') {
       op = '-';
@@ -1504,10 +1504,11 @@
   }
 
   // ---------- Renderer 13: Chain Add/Sub 连加连减 & 加减混合 (Lessons 12 & 13) ----------
-  function renderChainCalcQ(level, mixed = false) {
+  function renderChainCalcQ(level, mixed = false, forceOp = null) {
     let a, b, c, op1, op2, ans;
     if (!mixed) {
-      if (Math.random() < 0.5) {
+      const doAdd = forceOp === 'add' ? true : forceOp === 'sub' ? false : Math.random() < 0.6;
+      if (doAdd) {
         op1 = '+'; op2 = '+';
         a = randInt(1, 4);
         b = randInt(1, 3);
@@ -1852,6 +1853,285 @@
         } else {
           btn.classList.add('wrong');
           onQuestionWrong(`算一算 ${paid} - ${item.price} 等于几元哦！`, 'Add the prices together and give it another try!');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 18: Ordinal Numbers 第几 1st–5th (Lesson 1) ----------
+  function renderOrdinalQ(level) {
+    const line = shuffle(POSITION_ITEMS).slice(0, 5);
+    const ordinals = [
+      { idx: 0, zh: '第 1 个', en: '1st (first)' },
+      { idx: 1, zh: '第 2 个', en: '2nd (second)' },
+      { idx: 2, zh: '第 3 个', en: '3rd (third)' },
+      { idx: 3, zh: '第 4 个', en: '4th (fourth)' },
+      { idx: 4, zh: '第 5 个', en: '5th (fifth)' }
+    ];
+    const target = pickRandom(ordinals);
+
+    const cardsHTML = line.map((it, i) => `
+      <div class="queue-card" data-idx="${i}" role="button" tabindex="0">
+        <span>${it.emoji}</span>
+        <span class="pos-cell-label">${it.zh}</span>
+      </div>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">👉 从左边开始数，请点出排在<strong>「${target.zh}」</strong>的伙伴！</div>
+        <div class="prompt-en">🔈 Count from the left! Tap the <u>${target.en}</u> friend!</div>
+      </div>
+      <div class="queue-track">${cardsHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `从左边第 1 个开始数，找出排在${target.zh}的是谁？`,
+      'Look at the cute line of animals! Count from the left and find the right one!',
+      true
+    );
+
+    stageEl.querySelectorAll('.queue-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        if (state.locked) return;
+        if (Number(card.dataset.idx) === target.idx) {
+          card.classList.add('correct');
+          onQuestionCorrect(`Yes! ${target.en} is ${line[target.idx].en}!`);
+        } else {
+          card.classList.add('wrong');
+          onQuestionWrong(`再从最左边「1、2、3...」数一遍，找${target.zh}哦！`);
+          setTimeout(() => card.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 19: Front & Behind 前后排队 (Lesson 4) ----------
+  function renderFrontBehindQ(level) {
+    const line = shuffle(POSITION_ITEMS).slice(0, 5);
+    const anchorIdx = 2; // middle of 5-animal queue heading left
+    const askFront = Math.random() < 0.5;
+    const targetIdx = askFront ? anchorIdx - 1 : anchorIdx + 1;
+    const anchor = line[anchorIdx];
+
+    const cardsHTML = line.map((it, i) => `
+      <div class="queue-card ${i === anchorIdx ? 'anchor' : ''}" data-idx="${i}" role="button" tabindex="0">
+        <span>${it.emoji}</span>
+        <span class="pos-cell-label">${i === 0 ? '🚩排头' : it.zh}</span>
+      </div>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">🚩 大家向左排队走，谁在「${anchor.emoji} ${anchor.zh}」的<strong>${askFront ? '前面' : '后面'}</strong>？</div>
+        <div class="prompt-en">🔈 Tap the friend <u>${askFront ? 'in front of' : 'behind'}</u> the ${anchor.en}!</div>
+      </div>
+      <div class="queue-track">${cardsHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `看小动物排队，点出在${anchor.zh}${askFront ? '前面' : '后面'}的伙伴！`,
+      askFront
+        ? 'Look at the animal train! Tap the friend standing in front!'
+        : 'Look at the animal train! Tap the friend standing behind!',
+      true
+    );
+
+    stageEl.querySelectorAll('.queue-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        if (state.locked) return;
+        if (Number(card.dataset.idx) === targetIdx) {
+          card.classList.add('correct');
+          onQuestionCorrect(`Yes! ${line[targetIdx].en} is ${askFront ? 'in front of' : 'behind'} ${anchor.en}!`);
+        } else {
+          card.classList.add('wrong');
+          onQuestionWrong(`排头在最左边哦！要找「${anchor.zh}」的${askFront ? '前面' : '后面'}！`);
+          setTimeout(() => card.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 20: Hundred Chart Cross 百数表找邻居 (Lesson 32) ----------
+  function renderHundredChartQ(level) {
+    const row = randInt(2, 8); // 20s to 80s
+    const col = randInt(2, 8); // ones digit 2..8
+    const center = row * 10 + col;
+    const slots = [
+      { key: 'up',    val: center - 10, hintZh: '上面一格比中间少 10' },
+      { key: 'down',  val: center + 10, hintZh: '下面一格比中间多 10' },
+      { key: 'left',  val: center - 1,  hintZh: '左边一格比中间少 1' },
+      { key: 'right', val: center + 1,  hintZh: '右边一格比中间多 1' }
+    ];
+    const hidden = pickRandom(slots);
+    const ans = hidden.val;
+
+    const cellText = (k, v) => (hidden.key === k ? '?' : v);
+    const cellCls = (k) => (hidden.key === k ? 'missing' : '');
+
+    const choicesHTML = makeNumericChoices(ans, 1, 100, hidden.key === 'up' || hidden.key === 'down' ? 10 : 1).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n}</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">🔢 百数表规律：上减 10、下加 10、左减 1、右加 1，问号处是几？</div>
+        <div class="prompt-en">🔈 Hundred Chart! Which number is missing?</div>
+      </div>
+      <div class="hundred-cross">
+        <div class="hc-cell empty"></div>
+        <div class="hc-cell ${cellCls('up')}" id="${hidden.key === 'up' ? 'hc-ans' : ''}">${cellText('up', center - 10)}</div>
+        <div class="hc-cell empty"></div>
+
+        <div class="hc-cell ${cellCls('left')}" id="${hidden.key === 'left' ? 'hc-ans' : ''}">${cellText('left', center - 1)}</div>
+        <div class="hc-cell center">${center}</div>
+        <div class="hc-cell ${cellCls('right')}" id="${hidden.key === 'right' ? 'hc-ans' : ''}">${cellText('right', center + 1)}</div>
+
+        <div class="hc-cell empty"></div>
+        <div class="hc-cell ${cellCls('down')}" id="${hidden.key === 'down' ? 'hc-ans' : ''}">${cellText('down', center + 10)}</div>
+        <div class="hc-cell empty"></div>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `看百数表十字格，中间是 ${center}，问号处应该填几？`,
+      'Look at the hundred chart! Up is minus ten, down is plus ten. Which number is missing?',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (Number(btn.dataset.val) === ans) {
+          btn.classList.add('correct');
+          const el = document.getElementById('hc-ans');
+          if (el) { el.textContent = ans; el.classList.add('solved'); }
+          onQuestionCorrect(`Yes! ${ans}!`, 'Awesome! You are a hundred chart master!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`小提示：${hidden.hintZh}哦！`);
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 21: Yuan & Jiao Conversion 元角换算 1元=10角 (Lesson 34) ----------
+  function renderYuanJiaoQ(level) {
+    const bank = [
+      { qZh: '1 元 = （ ? ）角', ans: 10, unit: '角', coins: ['1元'] },
+      { qZh: '2 元 = （ ? ）角', ans: 20, unit: '角', coins: ['1元', '1元'] },
+      { qZh: '1 元 5 角 = （ ? ）角', ans: 15, unit: '角', coins: ['1元', '5角'] },
+      { qZh: '1 元 2 角 = （ ? ）角', ans: 12, unit: '角', coins: ['1元', '1角', '1角'] },
+      { qZh: '30 角 = （ ? ）元', ans: 3, unit: '元', coins: ['10角', '10角', '10角'] },
+      { qZh: '20 角 = （ ? ）元', ans: 2, unit: '元', coins: ['10角', '10角'] }
+    ];
+    const item = pickRandom(bank);
+
+    const choicesHTML = makeNumericChoices(item.ans, 1, 30, item.ans >= 10 && item.ans % 10 === 0 ? 5 : 1).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n} ${item.unit}</span>
+        <span class="choice-sub">${cap(numToEn(n))} ${item.unit === '元' ? 'yuan' : 'jiao'}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">🪙 元角换算口诀：<strong>1 元 = 10 角</strong>！填一填：${item.qZh}</div>
+        <div class="prompt-en">🔈 Remember: 1 yuan = 10 jiao!</div>
+      </div>
+      <div class="shop-arena">
+        <div class="rmb-wallet">
+          ${item.coins.map((c) => `<div class="rmb-coin">${c}</div>`).join('')}
+        </div>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `记住 1 元 = 10 角，算一算 ${item.qZh}！`,
+      'Remember, one yuan equals ten jiao! Can you convert this money?',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (Number(btn.dataset.val) === item.ans) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`${item.ans} ${item.unit === '元' ? 'yuan' : 'jiao'}!`, 'Great job! You know yuan and jiao!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong('记住 1 元等于 10 角，再换算一遍哦！');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 22: Parentheses 认识小括号 ( ) (Lesson 37) ----------
+  function renderParensQ(level) {
+    const b = randInt(2, 5);
+    const c = randInt(2, 5);
+    const inner = b + c;
+    const a = randInt(inner + 1, inner + 8);
+    const ans = a - inner;
+
+    const choicesHTML = makeNumericChoices(ans, 0, 20).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n}</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="equation-banner">
+        <span class="eq-box">${a}</span>
+        <span class="eq-box op">-</span>
+        <span class="parens-group">
+          <span style="color:#d94b4b;">(</span>
+          <span class="eq-box">${b}</span>
+          <span class="eq-box op">+</span>
+          <span class="eq-box">${c}</span>
+          <span style="color:#d94b4b;">)</span>
+        </span>
+        <span>=</span>
+        <span class="eq-box answer-slot" id="eq-answer-slot">?</span>
+      </div>
+      <div class="calc-visual-stage">
+        <div class="gator-hint">💡 小括号魔法口诀：先算粉色小括号里的 ${b} + ${c} = ${inner}，再算 ${a} - ${inner}！</div>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `先算小括号里面的 ${b} + ${c}，再用 ${a} 去减哦！`,
+      'Look at the parentheses! Always calculate inside the parentheses first!',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (Number(btn.dataset.val) === ans) {
+          btn.classList.add('correct');
+          const slot = document.getElementById('eq-answer-slot');
+          slot.textContent = ans;
+          slot.classList.add('solved');
+          onQuestionCorrect(`${a} - (${b} + ${c}) = ${ans}!`, 'Super smart! You solved the parentheses problem!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`先把小括号算出来：${b} + ${c} = ${inner}，然后算 ${a} - ${inner}！`);
           setTimeout(() => btn.classList.remove('wrong'), 500);
         }
       });

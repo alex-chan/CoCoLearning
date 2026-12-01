@@ -159,7 +159,19 @@ PHRASES = [
     "Look closely at this fun picture! How many shapes can you find?",
     "Great eyes! You counted every single shape!",
     "Let's read this little math story together! What is the answer?",
-    "Wonderful! You solved the math story!"
+    "Wonderful! You solved the math story!",
+
+    # ---- PEP Textbook Alignment (Ordinal, Front/Behind, Hundred Chart, Yuan/Jiao, Parentheses) ----
+    "Look at the cute line of animals! Count from the left and find the right one!",
+    "Look at the animal train! Tap the friend standing in front!",
+    "Look at the animal train! Tap the friend standing behind!",
+    "Look at the hundred chart! Up is minus ten, down is plus ten. Which number is missing?",
+    "Awesome! You are a hundred chart master!",
+    "Remember, one yuan equals ten jiao! Can you convert this money?",
+    "Great job! You know yuan and jiao!",
+    "Look at the parentheses! Always calculate inside the parentheses first!",
+    "Super smart! You solved the parentheses problem!",
+    "in front of", "behind", "first", "second", "third", "parentheses", "jiao"
 ]
 
 

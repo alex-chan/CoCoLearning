@@ -127,11 +127,15 @@ const CoCoCurriculum = (() => {
   // =========================================================
   const LEVELS = [
     // ---------- 一年级上册 · 20 课 (第 1–20 课) ----------
-    { id: 1,  term: 1, emoji: '🍎', titleZh: '数一数 1–5', titleEn: 'Count 1 to 5', words: W_COUNT },
+    { id: 1,  term: 1, emoji: '🍎', titleZh: '数一数 1–5 与第几', titleEn: 'Count 1–5 & Ordinals', words: [
+      { label: 'How many? 有几个', say: 'How many?' }, { label: 'first 第一', say: 'first' },
+      { label: 'second 第二', say: 'second' }, { label: 'third 第三', say: 'third' }
+    ]},
     { id: 2,  term: 1, emoji: '🍓', titleZh: '数一数 6–10', titleEn: 'Count 6 to 10', words: W_COUNT },
     { id: 3,  term: 1, emoji: '⚖️', titleZh: '10以内比多少', titleEn: 'Compare 1–10 (> < =)', words: W_COMPARE },
-    { id: 4,  term: 1, emoji: '🧭', titleZh: '位置：上下左右', titleEn: 'Up, Down, Left & Right', words: [
+    { id: 4,  term: 1, emoji: '🧭', titleZh: '位置：上下前后左右', titleEn: 'Up, Down, Front, Behind, L/R', words: [
       { label: 'above 上面', say: 'above' }, { label: 'below 下面', say: 'below' },
+      { label: 'in front of 前面', say: 'in front of' }, { label: 'behind 后面', say: 'behind' },
       { label: 'left 左边', say: 'left' }, { label: 'right 右边', say: 'right' }
     ]},
     { id: 5,  term: 1, emoji: '🍒', titleZh: '5以内数的分与合', titleEn: 'Number Bonds to 5', words: W_CALC },
@@ -166,7 +170,7 @@ const CoCoCurriculum = (() => {
       { label: 'make ten 凑十', say: 'make ten' }, { label: 'nine 九', say: 'nine' },
       { label: 'plus 加', say: 'plus' }, { label: 'equals 等于', say: 'equals' }
     ]},
-    { id: 19, term: 1, emoji: '✨', titleZh: '8、7、6加几进位加法', titleEn: '8, 7, 6 + n Make-Ten', words: W_CALC },
+    { id: 19, term: 1, emoji: '✨', titleZh: '8、7、6、5、4、3、2加几', titleEn: 'Make-Ten Addition', words: W_CALC },
     { id: 20, term: 1, emoji: '🏅', titleZh: '上册期末综合大闯关', titleEn: 'Term 1 Grand Review', words: [
       { label: 'Great job! 真棒', say: 'Great job!' }, { label: 'champion 冠军', say: 'champion' },
       { label: 'math 数学', say: 'math' }, { label: 'English 英语', say: 'English' }
@@ -198,13 +202,17 @@ const CoCoCurriculum = (() => {
       { label: 'tens 十位', say: 'tens' }, { label: 'ones 个位', say: 'ones' },
       { label: 'forty 四十', say: 'forty' }, { label: 'seventy 七十', say: 'seventy' }
     ]},
-    { id: 32, term: 2, emoji: '⚖️', titleZh: '100以内跷跷板比大小', titleEn: 'Compare to 100', words: W_COMPARE },
+    { id: 32, term: 2, emoji: '⚖️', titleZh: '百数表与100以内比大小', titleEn: 'Hundred Chart & Compare', words: W_COMPARE },
     { id: 33, term: 2, emoji: '🔢', titleZh: '整十数加减整十数', titleEn: 'Add & Sub Tens', words: W_CALC },
-    { id: 34, term: 2, emoji: '👛', titleZh: '认识人民币·数钱包', titleEn: 'Count RMB Money', words: W_MONEY },
+    { id: 34, term: 2, emoji: '👛', titleZh: '认识人民币与元角换算', titleEn: 'RMB & 1 Yuan = 10 Jiao', words: [
+      { label: 'yuan 元', say: 'yuan' }, { label: 'jiao 角', say: 'jiao' },
+      { label: 'coin 硬币', say: 'coin' }, { label: 'How much? 多少钱', say: 'How much is it?' }
+    ]},
     { id: 35, term: 2, emoji: '🏪', titleZh: 'CoCo 小商店·算总价', titleEn: 'Mini Shop Total', words: W_MONEY },
     { id: 36, term: 2, emoji: '🧾', titleZh: '小小收银员·购物找零', titleEn: 'Shop Change Making', words: W_MONEY },
-    { id: 37, term: 2, emoji: '🕧', titleZh: '认识半点钟表', titleEn: 'Half-Past Clocks', words: [
-      { label: 'What time is it? 几点了', say: 'What time is it?' }, { label: 'clock 钟表', say: 'clock' }
+    { id: 37, term: 2, emoji: '🧩', titleZh: '认识小括号 ( )', titleEn: 'Parentheses First ( )', words: [
+      { label: 'parentheses 小括号', say: 'parentheses' }, { label: 'plus 加', say: 'plus' },
+      { label: 'minus 减', say: 'minus' }, { label: 'equals 等于', say: 'equals' }
     ]},
     { id: 38, term: 2, emoji: '⚡', titleZh: '两位数加减一位数/整十', titleEn: '2-Digit Add & Sub', words: W_CALC },
     { id: 39, term: 2, emoji: '🔮', titleZh: '趣味找规律大侦探', titleEn: 'Pattern Detective', words: [
