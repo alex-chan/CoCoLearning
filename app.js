@@ -1,0 +1,1960 @@
+/* =========================================================
+   CoCo 一年级数学英语大冒险 - 12-Level Adventure Engine
+   Full Grade 1 Vol 1 & Vol 2 Curriculum + Simple English
+   ========================================================= */
+
+(() => {
+  const {
+    numToEn, cap, COUNT_THEMES, POSITION_ITEMS, SHAPES_3D,
+    SHAPES_2D, COLORS, SHOP_ITEMS, SORT_CATEGORIES, LEVELS, STICKERS
+  } = CoCoCurriculum;
+
+  const QUESTIONS_PER_LEVEL = 5;
+
+  // ---------- Persistent State (Version-Proof via CoCoStorage) ----------
+  const savedProgress = CoCoStorage.loadSync();
+
+  const state = {
+    view: 'map', // 'map' | 'level'
+    mapFilter: 'all', // 'all' | '1' | '2'
+    stars: savedProgress.stars,
+    streak: 0,
+    unlockedLevel: savedProgress.unlockedLevel,
+    levelStars: savedProgress.levelStars,
+    freeUnlock: savedProgress.freeUnlock,
+    totalAnswered: savedProgress.totalAnswered || 0,
+
+    // Active level session
+    activeLevelId: 1,
+    qIndex: 0,
+    qResults: [], // 'ok' | 'retry'
+    firstTryFailed: false,
+    locked: false,
+    lastSpeechEN: 'Welcome to the Grade 1 Adventure Map! Tap a level to start!'
+  };
+
+  // ---------- DOM Elements ----------
+  const stageEl = document.getElementById('stage');
+  const starCountEl = document.getElementById('star-count');
+  const streakCountEl = document.getElementById('streak-count');
+  const btnBackMap = document.getElementById('btn-back-map');
+  const mascotEl = document.getElementById('coco-mascot');
+  const mascotZhEl = document.getElementById('mascot-zh');
+  const mascotEnEl = document.getElementById('mascot-en');
+  const wordChipsEl = document.getElementById('word-chips');
+  const soundBtn = document.getElementById('btn-sound');
+  const stickerModal = document.getElementById('sticker-modal');
+  const stickerGrid = document.getElementById('sticker-grid');
+  const levelModal = document.getElementById('level-modal');
+
+  // ---------- Helpers ----------
+  const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const pickRandom = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = (arr) => [...arr].sort(() => Math.random() - 0.5);
+
+  function saveProgress() {
+    CoCoStorage.save({
+      stars: state.stars,
+      unlockedLevel: state.unlockedLevel,
+      levelStars: state.levelStars,
+      freeUnlock: state.freeUnlock,
+      totalAnswered: state.totalAnswered
+    });
+  }
+
+  function updateHUD() {
+    starCountEl.textContent = state.stars;
+    streakCountEl.textContent = state.streak;
+    btnBackMap.classList.toggle('hidden', state.view === 'map');
+    saveProgress();
+  }
+
+  function setMascotSpeech(zh, en, speakNow = false) {
+    mascotZhEl.textContent = zh;
+    mascotEnEl.textContent = en;
+    state.lastSpeechEN = en;
+    if (speakNow) return CoCoAudio.speakEN(en);
+    return Promise.resolve();
+  }
+
+  function animateMascot(type) {
+    mascotEl.classList.remove('cheer', 'encourage');
+    void mascotEl.offsetWidth;
+    mascotEl.classList.add(type);
+  }
+
+  function renderWordChips(words) {
+    const list = words || [
+      { label: 'Level 关卡', say: 'level' },
+      { label: 'Math 数学', say: 'math' },
+      { label: 'English 英语', say: 'English' },
+      { label: 'Start 开始', say: 'start' },
+      { label: 'Great job! 真棒', say: 'Great job!' }
+    ];
+    wordChipsEl.innerHTML = '';
+    list.forEach((chip) => {
+      const btn = document.createElement('button');
+      btn.className = 'word-chip';
+      btn.textContent = `🔈 ${chip.label}`;
+      btn.addEventListener('click', () => {
+        CoCoAudio.playPop(3);
+        CoCoAudio.speakEN(chip.say);
+      });
+      wordChipsEl.appendChild(btn);
+    });
+  }
+
+  // ---------- Confetti Engine ----------
+  const confettiCanvas = document.getElementById('confetti-canvas');
+  const cCtx = confettiCanvas.getContext('2d');
+  let confettiParticles = [];
+  let confettiAnimId = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function launchConfetti(count = 60) {
+    const palette = ['#FF6B6B', '#FFD166', '#06D6A0', '#4CC9F0', '#9B72FF', '#FF9F43'];
+    for (let i = 0; i < count; i++) {
+      confettiParticles.push({
+        x: window.innerWidth * (0.2 + Math.random() * 0.6),
+        y: window.innerHeight * 0.25 + (Math.random() - 0.5) * 60,
+        vx: (Math.random() - 0.5) * 11,
+        vy: -Math.random() * 10 - 3,
+        size: randInt(7, 13),
+        color: pickRandom(palette),
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.25,
+        life: 90 + randInt(0, 35)
+      });
+    }
+    if (!confettiAnimId) animateConfetti();
+  }
+
+  function animateConfetti() {
+    cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    confettiParticles = confettiParticles.filter((p) => p.life > 0);
+    confettiParticles.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.28;
+      p.rot += p.vRot;
+      p.life -= 1;
+      cCtx.save();
+      cCtx.translate(p.x, p.y);
+      cCtx.rotate(p.rot);
+      cCtx.globalAlpha = Math.min(1, p.life / 25);
+      cCtx.fillStyle = p.color;
+      cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+      cCtx.restore();
+    });
+    if (confettiParticles.length > 0) {
+      confettiAnimId = requestAnimationFrame(animateConfetti);
+    } else {
+      confettiAnimId = null;
+    }
+  }
+
+  // ---------- Shared Visual Helpers ----------
+  function buildTenFramesHTML(countA, countB = 0, isSubtract = false, removedCount = 0) {
+    const total = isSubtract ? countA : countA + countB;
+    const frameCount = total > 10 ? 2 : 1;
+    let html = '<div class="ten-frames-wrap">';
+    for (let f = 0; f < frameCount; f++) {
+      html += '<div class="ten-frame">';
+      for (let i = 0; i < 10; i++) {
+        const idx = f * 10 + i;
+        let dotHtml = '';
+        if (isSubtract) {
+          if (idx < countA - removedCount) dotHtml = '<span class="tf-dot dot-a"></span>';
+          else if (idx < countA) dotHtml = '<span class="tf-dot dot-removed"></span>';
+        } else {
+          if (idx < countA) dotHtml = '<span class="tf-dot dot-a"></span>';
+          else if (idx < countA + countB) dotHtml = '<span class="tf-dot dot-b"></span>';
+        }
+        html += `<div class="tf-cell">${dotHtml}</div>`;
+      }
+      html += '</div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  function buildLevelTopbar(level) {
+    const dots = Array.from({ length: QUESTIONS_PER_LEVEL }, (_, i) => {
+      let cls = '';
+      let content = i + 1;
+      if (i < state.qResults.length) {
+        cls = state.qResults[i] === 'ok' ? 'done-ok' : 'done-retry';
+        content = '✓';
+      } else if (i === state.qIndex) {
+        cls = 'active';
+      }
+      return `<div class="q-dot ${cls}">${content}</div>`;
+    }).join('');
+
+    return `
+      <div class="level-topbar">
+        <div>
+          <strong>第 ${level.id} 课 · ${level.emoji} ${level.titleZh}</strong>
+          <span style="color:#4a6b82; font-size:0.86rem; font-weight:700; margin-left:6px;">${level.titleEn}</span>
+        </div>
+        <div class="level-progress-dots" aria-label="闯关进度">
+          ${dots}
+        </div>
+      </div>
+    `;
+  }
+
+  function makeNumericChoices(ans, min = 0, max = 100, step = 1) {
+    const set = new Set([ans]);
+    let guard = 0;
+    while (set.size < 4 && guard < 40) {
+      guard++;
+      const offset = randInt(-3, 3) * step;
+      const cand = Math.max(min, Math.min(max, ans + offset));
+      if (cand !== ans) set.add(cand);
+    }
+    while (set.size < 4) set.add(randInt(min, max));
+    return shuffle([...set]);
+  }
+
+  const FULL_PRAISES = [
+    'Woohoo! You got it right! Great job!',
+    'Yay! That is super smart! Keep going!',
+    'Fantastic! You are a real math star!',
+    'Bravo! You did an amazing job!'
+  ];
+
+  const FULL_TRY_AGAINS = [
+    "Nice try, buddy! Let's give it one more try!",
+    'Almost there! Take a deep breath and try again!'
+  ];
+
+  // ---------- Answer Progression Handler ----------
+  function onQuestionCorrect(displayEN, spokenFullSentence) {
+    state.locked = true;
+    state.stars += 1;
+    state.streak += 1;
+    state.totalAnswered += 1;
+    state.qResults.push(state.firstTryFailed ? 'retry' : 'ok');
+    updateHUD();
+
+    CoCoAudio.playSuccess();
+    launchConfetti(55);
+    animateMascot('cheer');
+
+    // Play a single, complete, expressive full-sentence MP3 (zero robotic word-stitching!)
+    const voiceLine = spokenFullSentence || pickRandom(FULL_PRAISES);
+    mascotZhEl.textContent = '太棒啦！答对加一颗星！';
+    mascotEnEl.textContent = displayEN || voiceLine;
+    state.lastSpeechEN = voiceLine;
+    const speechDone = CoCoAudio.speakEN(voiceLine);
+    const minWait = new Promise((r) => setTimeout(r, 1300));
+    const maxCap = new Promise((r) => setTimeout(r, 4200));
+
+    Promise.race([
+      Promise.all([speechDone, minWait]),
+      maxCap
+    ]).then(() => {
+      setTimeout(() => {
+        if (state.view !== 'level') return;
+        state.qIndex += 1;
+        if (state.qIndex >= QUESTIONS_PER_LEVEL) {
+          finishLevel();
+        } else {
+          renderCurrentQuestion();
+        }
+      }, 220);
+    });
+  }
+
+  function onQuestionWrong(zhHint, enHint, spokenFullSentence) {
+    state.firstTryFailed = true;
+    state.streak = 0;
+    updateHUD();
+    CoCoAudio.playTryAgain();
+    animateMascot('encourage');
+    const voiceLine = spokenFullSentence || pickRandom(FULL_TRY_AGAINS);
+    mascotZhEl.textContent = zhHint;
+    mascotEnEl.textContent = enHint || voiceLine;
+    state.lastSpeechEN = voiceLine;
+    CoCoAudio.speakEN(voiceLine);
+  }
+
+  function finishLevel() {
+    const level = LEVELS.find((l) => l.id === state.activeLevelId);
+    const perfectCount = state.qResults.filter((r) => r === 'ok').length;
+    const earnedStars = perfectCount === QUESTIONS_PER_LEVEL ? 3 : perfectCount >= 3 ? 2 : 1;
+
+    const prevBest = state.levelStars[level.id] || 0;
+    state.levelStars[level.id] = Math.max(prevBest, earnedStars);
+
+    if (level.id >= state.unlockedLevel && level.id < LEVELS.length) {
+      state.unlockedLevel = level.id + 1;
+    }
+    updateHUD();
+
+    CoCoAudio.playFanfare();
+    launchConfetti(120);
+
+    document.getElementById('lc-trophy').textContent = level.id === LEVELS.length ? '👑' : '🏆';
+    document.getElementById('lc-title').textContent =
+      level.id === LEVELS.length ? '🎉 恭喜一年级全 40 课大通关！' : `🎉 第 ${level.id} 课闯关成功！`;
+    document.getElementById('lc-en').textContent =
+      `Level ${level.id} Complete! You got ${earnedStars} stars!`;
+    document.getElementById('lc-stars').textContent = '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+    document.getElementById('lc-score').textContent =
+      `本关 5 题全部完成（一次答对 ${perfectCount} 题）`;
+
+    const nextBtn = document.getElementById('btn-lc-next');
+    nextBtn.classList.toggle('hidden', level.id >= LEVELS.length);
+
+    levelModal.classList.remove('hidden');
+    CoCoAudio.speakEN('Hooray! Level complete! I am so proud of you!');
+  }
+
+  // =========================================================
+  // ADVENTURE MAP VIEW (Term 1 & Term 2 · 12 Levels)
+  // =========================================================
+  function renderMap() {
+    state.view = 'map';
+    updateHUD();
+    renderWordChips(null);
+
+    const clearedCount = Object.keys(state.levelStars).length;
+    const totalEarnedLevelStars = Object.values(state.levelStars).reduce((a, b) => a + b, 0);
+
+    const buildCards = (term) => LEVELS.filter((l) => l.term === term).map((lv) => {
+      const bestStars = state.levelStars[lv.id] || 0;
+      const isUnlocked = state.freeUnlock || lv.id <= state.unlockedLevel;
+      const isCleared = bestStars > 0;
+      const isCurrent = !isCleared && lv.id === state.unlockedLevel;
+
+      const cardClass = isCleared ? 'cleared' : isUnlocked ? (isCurrent ? 'current' : '') : 'locked';
+      const starsStr = isUnlocked ? ('⭐'.repeat(bestStars) + '☆'.repeat(3 - bestStars)) : '🔒 未解锁';
+      const pill = isCleared
+        ? '<span class="level-status-pill done">已通关</span>'
+        : isUnlocked
+          ? '<span class="level-status-pill play">去挑战 ▶</span>'
+          : '<span class="level-status-pill lock">先过前关</span>';
+
+      return `
+        <button class="level-card ${cardClass}" data-level="${lv.id}" ${!isUnlocked ? 'disabled' : ''}>
+          <div class="level-num-badge">
+            <span class="level-idx-tag">第${lv.id}课</span>
+            <span>${lv.emoji}</span>
+          </div>
+          <div class="level-info">
+            <div class="level-title">${lv.titleZh}</div>
+            <div class="level-en">${lv.titleEn}</div>
+            <div class="level-stars-row">
+              <span>${starsStr}</span>
+              ${pill}
+            </div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    const showTerm1 = state.mapFilter === 'all' || state.mapFilter === '1';
+    const showTerm2 = state.mapFilter === 'all' || state.mapFilter === '2';
+
+    stageEl.innerHTML = `
+      <div class="map-toolbar">
+        <div class="map-progress-summary">
+          <span class="progress-badge">🗺️ 闯关进度：${clearedCount} / ${LEVELS.length} 课</span>
+          <span class="progress-badge">🌟 课程星数：${totalEarnedLevelStars} / ${LEVELS.length * 3}</span>
+          <span class="progress-badge" style="background:#e6fff3;border-color:#06d6a0;color:#0b6e52;">💾 学习进度永久保存</span>
+        </div>
+        <button class="unlock-toggle ${state.freeUnlock ? 'active' : ''}" id="btn-free-unlock">
+          ${state.freeUnlock ? '🔓 自由选课：已开启' : '🔒 顺序闯关中（点击解锁全40课）'}
+        </button>
+      </div>
+
+      <div class="term-tabs" role="tablist">
+        <button class="term-tab-btn ${state.mapFilter === 'all' ? 'active' : ''}" data-filter="all">🗺️ 全部 40 课</button>
+        <button class="term-tab-btn ${state.mapFilter === '1' ? 'active' : ''}" data-filter="1">📘 一年级上册（第1–20课）</button>
+        <button class="term-tab-btn ${state.mapFilter === '2' ? 'active' : ''}" data-filter="2">📗 一年级下册（第21–40课）</button>
+      </div>
+
+      ${showTerm1 ? `
+        <section class="term-section">
+          <div class="term-header term-1">
+            <span>📘 一年级上册 · Term 1（20 课）</span>
+            <span class="term-sub">数数、分与合、位置、10以内加减与连加连减、立体图形、11–20、整点钟表、凑十法</span>
+          </div>
+          <div class="level-grid">${buildCards(1)}</div>
+        </section>
+      ` : ''}
+
+      ${showTerm2 ? `
+        <section class="term-section">
+          <div class="term-header term-2">
+            <span>📗 一年级下册 · Term 2（20 课）</span>
+            <span class="term-sub">平面图形与拼图、20以内退位减、应用题、分类、100以内数与加减、人民币找零、半点钟表、找规律</span>
+          </div>
+          <div class="level-grid">${buildCards(2)}</div>
+        </section>
+      ` : ''}
+    `;
+
+    setMascotSpeech(
+      `欢迎来到一年级上下册 40 课闯关地图！目前已通关 ${clearedCount}/${LEVELS.length} 课，点击亮起的课程开始挑战吧！`,
+      "Welcome to CoCo's Math and English Island! Tap a bright level to start your adventure!",
+      false
+    );
+
+    stageEl.querySelectorAll('.term-tab-btn').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        CoCoAudio.playPop(2);
+        state.mapFilter = tab.dataset.filter;
+        renderMap();
+      });
+    });
+
+    document.getElementById('btn-free-unlock').addEventListener('click', () => {
+      CoCoAudio.playPop(4);
+      state.freeUnlock = !state.freeUnlock;
+      saveProgress();
+      renderMap();
+    });
+
+    stageEl.querySelectorAll('.level-card:not(.locked)').forEach((card) => {
+      card.addEventListener('click', () => {
+        const id = Number(card.dataset.level);
+        CoCoAudio.playPop(5);
+        startLevel(id);
+      });
+    });
+  }
+
+  function startLevel(levelId) {
+    state.view = 'level';
+    state.activeLevelId = levelId;
+    state.qIndex = 0;
+    state.qResults = [];
+    updateHUD();
+
+    const level = LEVELS.find((l) => l.id === levelId);
+    renderWordChips(level.words);
+    renderCurrentQuestion();
+  }
+
+  // =========================================================
+  // LEVEL ROUTER -> 40 Curriculum Lessons (上册20课 + 下册20课)
+  // =========================================================
+  function renderCurrentQuestion() {
+    state.locked = false;
+    state.firstTryFailed = false;
+    const level = LEVELS.find((l) => l.id === state.activeLevelId);
+    const qi = state.qIndex;
+
+    switch (level.id) {
+      // ---- 一年级上册 · 20 课 (Lessons 1–20) ----
+      case 1:  return renderCountQ(level, 1, 5);
+      case 2:  return renderCountQ(level, 6, 10);
+      case 3:  return renderCompareQ(level, 1, 10);
+      case 4:  return renderPositionQ(level);
+      case 5:  return renderBondQ(level, 3, 5);
+      case 6:  return renderCalcQ(level, { mode: 'add5' });
+      case 7:  return renderCalcQ(level, { mode: 'sub5zero' });
+      case 8:  return render3DShapeQ(level);
+      case 9:  return renderBondQ(level, 6, 10);
+      case 10: return renderCalcQ(level, { mode: 'add10' });
+      case 11: return renderCalcQ(level, { mode: 'sub10' });
+      case 12: return renderChainCalcQ(level, false);
+      case 13: return renderChainCalcQ(level, true);
+      case 14: return renderBundlesQ(level, 11, 20);
+      case 15: return renderCompareQ(level, 11, 20);
+      case 16: return renderCalcQ(level, { mode: 'tenPlus' });
+      case 17: return renderClockQ(level);
+      case 18: return renderCalcQ(level, { mode: 'makeTen9' });
+      case 19: return renderCalcQ(level, { mode: 'makeTen876' });
+      case 20: // Term 1 Grand Review (5 distinct Term 1 units!)
+        if (qi === 0) return renderPositionQ(level);
+        if (qi === 1) return render3DShapeQ(level);
+        if (qi === 2) return renderClockQ(level);
+        if (qi === 3) return renderChainCalcQ(level, true);
+        return renderCalcQ(level, { mode: 'makeTen876' });
+
+      // ---- 一年级下册 · 20 课 (Lessons 21–40) ----
+      case 21: return render2DShapeQ(level, true);
+      case 22: return render2DShapeQ(level, false);
+      case 23: return renderShapePuzzleQ(level);
+      case 24: return renderCalcQ(level, { mode: 'sub9' });
+      case 25: return renderCalcQ(level, { mode: 'sub876' });
+      case 26: return renderCalcQ(level, { mode: 'sub5432' });
+      case 27: return renderStoryQ(level);
+      case 28: return renderSortQ(level, true);
+      case 29: return renderSortQ(level, false);
+      case 30: return renderBundlesQ(level, 10, 100, true);
+      case 31: return renderBundlesQ(level, 21, 99, false);
+      case 32: return renderCompareQ(level, 21, 99);
+      case 33: return renderCalcQ(level, { mode: 'tensAddSub' });
+      case 34: return renderMoneyQ(level, 'wallet');
+      case 35: return renderMoneyQ(level, 'shop');
+      case 36: return renderChangeQ(level);
+      case 37: return renderHalfClockQ(level);
+      case 38: return renderCalcQ(level, { mode: 'twoDigitAddSub' });
+      case 39: return renderPatternQ(level);
+      case 40: // Grade 1 Grand Finale (5 capstone challenges!)
+        if (qi === 0) return renderShapePuzzleQ(level);
+        if (qi === 1) return renderHalfClockQ(level);
+        if (qi === 2) return renderChangeQ(level);
+        if (qi === 3) return renderPatternQ(level);
+        return renderCalcQ(level, { mode: 'twoDigitAddSub' });
+    }
+  }
+
+  // ---------- Renderer 1: Counting (Level 1) ----------
+  function renderCountQ(level, min, max) {
+    const target = randInt(min, max);
+    const theme = pickRandom(COUNT_THEMES);
+    const counted = new Set();
+    const noun = target === 1 ? theme.singular : theme.plural;
+
+    const itemsHTML = Array.from({ length: target }, (_, i) => `
+      <div class="count-item" data-idx="${i}" style="animation-delay:${(i * 0.04).toFixed(2)}s" role="button" tabindex="0">
+        <span>${theme.emoji}</span>
+      </div>
+    `).join('');
+
+    const choicesHTML = makeNumericChoices(target, min, max).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n}</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="count-arena">${itemsHTML}</div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `点一点下面的${theme.zh}，一起用英语数一数一共有几个！`,
+      `How many ${theme.plural} do you see? Tap each one to count with me!`,
+      true
+    );
+
+    stageEl.querySelectorAll('.count-item').forEach((el) => {
+      el.addEventListener('click', () => {
+        const idx = el.dataset.idx;
+        if (!counted.has(idx)) {
+          counted.add(idx);
+          el.classList.add('counted');
+          const b = document.createElement('span');
+          b.className = 'count-badge';
+          b.textContent = counted.size;
+          el.appendChild(b);
+          CoCoAudio.playPop(counted.size);
+          CoCoAudio.speakEN(numToEn(counted.size));
+        }
+      });
+    });
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const val = Number(btn.dataset.val);
+        if (val === target) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`Yes! ${cap(numToEn(val))} ${noun}!`);
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`再点一点上面的${theme.zh}数一数吧！`, `Not ${numToEn(val)}. Count again!`);
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 2: Positions Up/Down/Left/Right (Level 2) ----------
+  function renderPositionQ(level) {
+    const gridItems = shuffle(POSITION_ITEMS).slice(0, 9);
+    const centerItem = gridItems[4]; // index 4 is center of 3x3
+    const dirs = [
+      { idx: 1, zh: '上面', en: 'above', prep: 'above the', voice: 'Look at the yellow box in the middle! Tap the friend above it!' },
+      { idx: 7, zh: '下面', en: 'below', prep: 'below the', voice: 'Look at the yellow box in the middle! Tap the friend below it!' },
+      { idx: 3, zh: '左边', en: 'left', prep: 'to the left of the', voice: 'Look at the yellow box in the middle! Tap the friend to the left of it!' },
+      { idx: 5, zh: '右边', en: 'right', prep: 'to the right of the', voice: 'Look at the yellow box in the middle! Tap the friend to the right of it!' }
+    ];
+    const dir = pickRandom(dirs);
+    const targetItem = gridItems[dir.idx];
+
+    const cellsHTML = gridItems.map((item, i) => `
+      <div class="pos-cell ${i === 4 ? 'anchor' : ''}" data-idx="${i}" role="button" tabindex="0">
+        <span>${item.emoji}</span>
+        <span class="pos-cell-label">${item.zh}</span>
+      </div>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">请点击在「${centerItem.emoji} ${centerItem.zh}」<strong>${dir.zh}</strong>的伙伴！</div>
+        <div class="prompt-en">🔈 Tap the friend <u>${dir.prep} ${centerItem.en}</u>!</div>
+      </div>
+      <div class="pos-grid">${cellsHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `看中间黄色格子里的${centerItem.zh}，找出在它${dir.zh}的是谁？`,
+      dir.voice,
+      true
+    );
+
+    stageEl.querySelectorAll('.pos-cell').forEach((cell) => {
+      cell.addEventListener('click', () => {
+        if (state.locked) return;
+        const idx = Number(cell.dataset.idx);
+        if (idx === dir.idx) {
+          cell.classList.add('correct');
+          onQuestionCorrect(`Yes! The ${targetItem.en} is ${dir.prep} ${centerItem.en}!`);
+        } else {
+          cell.classList.add('wrong');
+          onQuestionWrong(
+            `再看清楚哦！要找「${centerItem.zh}」的${dir.zh}！`,
+            `Try again! Look ${dir.prep} ${centerItem.en}!`
+          );
+          setTimeout(() => cell.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 3: Visual Addition & Subtraction (Levels 3, 6, 8, 12) ----------
+  function renderCalcQ(level, opts) {
+    let a, b, op, ans;
+    let showVisuals = true;
+    const theme = pickRandom(COUNT_THEMES);
+
+    if (opts.mode === 'add5') {
+      op = '+';
+      ans = randInt(2, 5);
+      a = randInt(1, ans - 1);
+      b = ans - a;
+    } else if (opts.mode === 'sub5zero') {
+      op = '-';
+      a = randInt(1, 5);
+      b = Math.random() < 0.35 ? a : randInt(0, a); // includes 0!
+      ans = a - b;
+    } else if (opts.mode === 'add10') {
+      op = '+';
+      ans = randInt(5, 10);
+      a = randInt(1, ans - 1);
+      b = ans - a;
+    } else if (opts.mode === 'sub10') {
+      op = '-';
+      a = randInt(5, 10);
+      b = randInt(1, a - 1);
+      ans = a - b;
+    } else if (opts.mode === 'tenPlus') {
+      op = Math.random() < 0.5 ? '+' : '-';
+      const o = randInt(1, 9);
+      if (op === '+') { a = 10; b = o; ans = 10 + o; }
+      else { a = 10 + o; b = Math.random() < 0.5 ? o : 10; ans = a - b; }
+    } else if (opts.mode === 'makeTen9') {
+      op = '+';
+      a = 9;
+      b = randInt(2, 9);
+      ans = a + b;
+    } else if (opts.mode === 'makeTen876') {
+      op = '+';
+      a = pickRandom([8, 7, 6]);
+      b = randInt(11 - a, 9);
+      ans = a + b;
+    } else if (opts.mode === 'sub9') {
+      op = '-';
+      b = 9;
+      a = randInt(11, 18);
+      ans = a - b;
+    } else if (opts.mode === 'sub876') {
+      op = '-';
+      b = pickRandom([8, 7, 6]);
+      a = randInt(11, 10 + b - 1);
+      ans = a - b;
+    } else if (opts.mode === 'sub5432') {
+      op = '-';
+      b = pickRandom([5, 4, 3, 2]);
+      a = randInt(11, 10 + b - 1);
+      ans = a - b;
+    } else if (opts.mode === 'tensAddSub') {
+      showVisuals = false;
+      op = Math.random() < 0.55 ? '+' : '-';
+      if (op === '+') {
+        a = randInt(1, 5) * 10;
+        b = randInt(1, 4) * 10;
+        ans = a + b;
+      } else {
+        a = randInt(4, 9) * 10;
+        b = randInt(1, a / 10 - 1) * 10;
+        ans = a - b;
+      }
+    } else {
+      // twoDigitAddSub
+      showVisuals = false;
+      op = Math.random() < 0.55 ? '+' : '-';
+      if (Math.random() < 0.45) {
+        // two-digit +/- 10 or 20
+        const d = pickRandom([10, 20, 30]);
+        if (op === '+') { a = randInt(12, 65); b = d; ans = a + b; }
+        else { a = randInt(d + 11, 95); b = d; ans = a - b; }
+      } else {
+        // two-digit +/- single digit without carry/borrow
+        if (op === '+') {
+          a = randInt(21, 74);
+          b = randInt(1, Math.max(1, 9 - (a % 10)));
+          ans = a + b;
+        } else {
+          a = randInt(25, 89);
+          b = randInt(1, Math.max(1, a % 10));
+          ans = a - b;
+        }
+      }
+    }
+
+    const isSub = op === '-';
+    const opWord = isSub ? 'minus' : 'plus';
+    const step = opts.mode === 'tensAddSub' ? 10 : 1;
+    const choicesHTML = makeNumericChoices(ans, 0, 100, step).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n}</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    let visualSection = '';
+    if (showVisuals) {
+      let groupsHTML = '';
+      if (!isSub) {
+        const gA = Array.from({ length: a }, () => `<span class="calc-emoji">${theme.emoji}</span>`).join('');
+        const gB = Array.from({ length: b }, () => `<span class="calc-emoji">${theme.emoji}</span>`).join('');
+        groupsHTML = `
+          <div class="calc-groups">
+            <div class="calc-group group-a" id="group-a">${gA}</div>
+            <div class="calc-op-badge">+</div>
+            <div class="calc-group group-b" id="group-b">${gB}</div>
+          </div>
+        `;
+      } else {
+        const items = Array.from({ length: a }, (_, i) => {
+          const isRemoved = i >= a - b;
+          return `<span class="calc-emoji ${isRemoved ? 'removable' : ''}">${theme.emoji}</span>`;
+        }).join('');
+        groupsHTML = `<div class="calc-groups"><div class="calc-group group-a" style="max-width:560px">${items}</div></div>`;
+      }
+
+      const tip = (opts.mode === 'makeTen9' || opts.mode === 'makeTen876')
+        ? `💡 凑十法小提示：先给 ${a} 凑 ${10 - a} 个变成 10，再加上剩下的 ${b - (10 - a)} 个！`
+        : (opts.mode === 'sub9' || opts.mode === 'sub876' || opts.mode === 'sub5432')
+          ? `💡 破十法小提示：把 ${a} 分成 10 和 ${a - 10}，先算 10 - ${b} = ${10 - b}，再加 ${a - 10}！`
+          : '';
+
+      visualSection = `
+        <div class="calc-visual-stage">
+          ${tip ? `<div class="gator-hint">${tip}</div>` : ''}
+          ${groupsHTML}
+          ${buildTenFramesHTML(a, isSub ? 0 : b, isSub, isSub ? b : 0)}
+          <button class="toy-btn sunny" id="btn-play-magic">🎬 播放魔法动画</button>
+        </div>
+      `;
+    }
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="equation-banner">
+        <span class="eq-box">${a}</span>
+        <span class="eq-box op">${op}</span>
+        <span class="eq-box">${b}</span>
+        <span>=</span>
+        <span class="eq-box answer-slot" id="eq-answer-slot">?</span>
+      </div>
+      <div class="eq-english" id="eq-english-btn">
+        🔈 "${cap(numToEn(a))} <strong>${opWord}</strong> ${numToEn(b)} equals ... ?"
+      </div>
+      ${visualSection}
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    const calcPromptEN = opts.mode === 'makeTen'
+      ? 'Try making ten first! You can solve this addition!'
+      : isSub
+        ? "Let's take some away! How many are left?"
+        : "Let's add them together! How many do we have in all?";
+
+    setMascotSpeech(
+      `算一算 ${a} ${op} ${b} 等于几？`,
+      calcPromptEN,
+      true
+    );
+
+    document.getElementById('eq-english-btn').addEventListener('click', () => {
+      CoCoAudio.speakEN(calcPromptEN);
+    });
+
+    const magicBtn = document.getElementById('btn-play-magic');
+    if (magicBtn) {
+      magicBtn.addEventListener('click', () => {
+        CoCoAudio.playPop(4);
+        if (!isSub) {
+          const gA = document.getElementById('group-a');
+          const gB = document.getElementById('group-b');
+          gA.classList.remove('merging-left');
+          gB.classList.remove('merging-right');
+          void gA.offsetWidth;
+          gA.classList.add('merging-left');
+          gB.classList.add('merging-right');
+          CoCoAudio.speakEN('Put the two groups together and count them all!');
+        } else {
+          stageEl.querySelectorAll('.calc-emoji.removable').forEach((el, idx) => {
+            el.classList.remove('fly-away');
+            setTimeout(() => {
+              el.classList.add('fly-away');
+              CoCoAudio.playPop(idx);
+            }, idx * 110);
+          });
+          CoCoAudio.speakEN('Watch them fly away! How many are left now?');
+        }
+      });
+    }
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const val = Number(btn.dataset.val);
+        if (val === ans) {
+          btn.classList.add('correct');
+          const slot = document.getElementById('eq-answer-slot');
+          slot.textContent = ans;
+          slot.classList.add('solved');
+          onQuestionCorrect(`${cap(numToEn(a))} ${opWord} ${numToEn(b)} equals ${numToEn(ans)}!`);
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong('差一点点，看看十格阵或再算一遍哦！', 'Try again! You can do it!');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 4: 3D Solid Shapes (Level 4) ----------
+  function build3DSVG(id, color) {
+    if (id === 'cube') {
+      return `
+        <svg viewBox="0 0 100 100" class="shape-svg">
+          <polygon points="50,12 86,30 50,48 14,30" fill="#FF9E9E" stroke="#fff" stroke-width="2.5"/>
+          <polygon points="14,30 50,48 50,88 14,70" fill="${color}" stroke="#fff" stroke-width="2.5"/>
+          <polygon points="86,30 50,48 50,88 86,70" fill="#D94B4B" stroke="#fff" stroke-width="2.5"/>
+        </svg>`;
+    }
+    if (id === 'cuboid') {
+      return `
+        <svg viewBox="0 0 100 100" class="shape-svg">
+          <polygon points="24,24 90,24 76,42 10,42" fill="#9CE5FC" stroke="#fff" stroke-width="2.5"/>
+          <rect x="10" y="42" width="66" height="36" fill="${color}" stroke="#fff" stroke-width="2.5"/>
+          <polygon points="76,42 90,24 90,60 76,78" fill="#2A9EC4" stroke="#fff" stroke-width="2.5"/>
+        </svg>`;
+    }
+    if (id === 'cylinder') {
+      return `
+        <svg viewBox="0 0 100 100" class="shape-svg">
+          <path d="M22,26 L22,74 A28,12 0 0,0 78,74 L78,26 Z" fill="${color}" stroke="#fff" stroke-width="2.5"/>
+          <ellipse cx="50" cy="26" rx="28" ry="12" fill="#7BF0CE" stroke="#fff" stroke-width="2.5"/>
+        </svg>`;
+    }
+    // sphere
+    return `
+      <svg viewBox="0 0 100 100" class="shape-svg">
+        <defs>
+          <radialGradient id="spGrad" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stop-color="#FFF5B8"/>
+            <stop offset="65%" stop-color="${color}"/>
+            <stop offset="100%" stop-color="#E09F1F"/>
+          </radialGradient>
+        </defs>
+        <circle cx="50" cy="50" r="38" fill="url(#spGrad)" stroke="#fff" stroke-width="3"/>
+      </svg>`;
+  }
+
+  function render3DShapeQ(level) {
+    const cards = shuffle(SHAPES_3D);
+    const target = pickRandom(cards);
+
+    const cardsHTML = cards.map((s) => `
+      <div class="shape-card" data-id="${s.id}" role="button" tabindex="0">
+        ${build3DSVG(s.id, s.color)}
+        <div class="shape-label-zh">${s.zh}</div>
+        <div class="shape-label-en">${s.en}</div>
+      </div>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">请找出：<strong>${target.zh}</strong>（${target.exampleZh}）！</div>
+        <div class="prompt-en">🔈 Find the <u>${target.en}</u> (${target.exampleEn})!</div>
+      </div>
+      <div class="shapes-grid">${cardsHTML}</div>
+    `;
+
+    const prompts3D = {
+      cube: 'Can you find the cube? It looks like a little dice!',
+      cuboid: 'Can you find the cuboid? It looks like a gift box!',
+      cylinder: 'Can you find the cylinder? It looks like a cup!',
+      sphere: 'Can you find the sphere? It looks like a bouncy ball!'
+    };
+    const praises3D = {
+      cube: 'Yes! That is a cube! You found it!',
+      cuboid: 'Yes! That is a cuboid! You found it!',
+      cylinder: 'Yes! That is a cylinder! You found it!',
+      sphere: 'Yes! That is a sphere! You found it!'
+    };
+
+    setMascotSpeech(
+      `请找出哪个立体图形是「${target.zh}」？它${target.exampleZh}！`,
+      prompts3D[target.id],
+      true
+    );
+
+    stageEl.querySelectorAll('.shape-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        if (state.locked) return;
+        if (card.dataset.id === target.id) {
+          card.classList.add('dance');
+          onQuestionCorrect(praises3D[target.id], praises3D[target.id]);
+        } else {
+          card.classList.add('wrong');
+          onQuestionWrong(`再仔细看看，我们要找${target.zh}（${target.exampleZh}）！`, prompts3D[target.id]);
+          setTimeout(() => card.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 5: Compare Seesaw (Levels 1 & 5) ----------
+  function renderCompareQ(level, min, max) {
+    const left = randInt(min, max);
+    const right = Math.random() < 0.25 ? left : randInt(min, max);
+    const op = left > right ? '>' : left < right ? '<' : '=';
+    const theme = pickRandom(COUNT_THEMES);
+    const tiltClass = left > right ? 'tilt-left' : left < right ? 'tilt-right' : 'tilt-even';
+
+    const leftIcons = theme.emoji.repeat(Math.min(left, 10)) + (left > 10 ? ` +${left - 10}` : '');
+    const rightIcons = theme.emoji.repeat(Math.min(right, 10)) + (right > 10 ? ` +${right - 10}` : '');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="seesaw-arena">
+        <div class="gator-hint">🐊 记忆口诀：鳄鱼大嘴巴，总是朝向更大的数字！</div>
+        <div class="seesaw-wrapper">
+          <div class="seesaw-beam ${tiltClass}">
+            <div class="seesaw-side left">
+              <div class="seesaw-num">${left}</div>
+              <div class="seesaw-en">${cap(numToEn(left))}</div>
+              <div class="seesaw-icons">${leftIcons}</div>
+            </div>
+            <div class="seesaw-side right">
+              <div class="seesaw-num">${right}</div>
+              <div class="seesaw-en">${cap(numToEn(right))}</div>
+              <div class="seesaw-icons">${rightIcons}</div>
+            </div>
+          </div>
+          <div class="seesaw-fulcrum"></div>
+        </div>
+      </div>
+      <div class="choices-row" id="q-choices">
+        <button class="choice-btn" data-op=">"><span class="choice-main">&gt;</span><span class="choice-sub">大于 · Greater than</span></button>
+        <button class="choice-btn" data-op="="><span class="choice-main">=</span><span class="choice-sub">等于 · Equal to</span></button>
+        <button class="choice-btn" data-op="<"><span class="choice-main">&lt;</span><span class="choice-sub">小于 · Less than</span></button>
+      </div>
+    `;
+
+    setMascotSpeech(
+      `比一比 ${left} 和 ${right}，选出正确的符号！`,
+      'Look at the seesaw! Which number is bigger?',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (btn.dataset.op === op) {
+          btn.classList.add('correct');
+          const phrase = op === '>' ? 'is greater than' : op === '<' ? 'is less than' : 'is equal to';
+          const voiceLine = op === '>'
+            ? 'Yes! Greater than! The big mouth eats the bigger number!'
+            : op === '<'
+              ? 'Yes! Less than! You got it right!'
+              : 'Yes! They are equal! The seesaw is balanced!';
+          onQuestionCorrect(`${cap(numToEn(left))} ${phrase} ${numToEn(right)}!`, voiceLine);
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong('看看跷跷板沉下去的那一边，数字更大哦！', 'Look at the heavier side of the seesaw and try again!', 'Look at the heavier side of the seesaw and try again!');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 6: Telling Time Clock (Level 6) ----------
+  function buildClockSVG(hour) {
+    const hourAngle = (hour % 12) * 30;
+    const nums = Array.from({ length: 12 }, (_, i) => {
+      const n = i + 1;
+      const rad = ((n * 30 - 90) * Math.PI) / 180;
+      const x = 100 + Math.cos(rad) * 70;
+      const y = 100 + Math.sin(rad) * 70 + 6;
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="16" font-weight="800" fill="#2C2A4A">${n}</text>`;
+    }).join('');
+
+    return `
+      <svg viewBox="0 0 200 200" class="clock-svg" aria-label="${hour}点钟表">
+        <circle cx="100" cy="100" r="92" fill="#FFD166" stroke="#E0A82E" stroke-width="6"/>
+        <circle cx="100" cy="100" r="82" fill="#FFFFFF"/>
+        ${nums}
+        <!-- Minute hand pointing to 12 -->
+        <line x1="100" y1="100" x2="100" y2="34" stroke="#4CC9F0" stroke-width="6" stroke-linecap="round"/>
+        <!-- Hour hand -->
+        <line x1="100" y1="100" x2="100" y2="52" stroke="#FF6B6B" stroke-width="8" stroke-linecap="round" transform="rotate(${hourAngle} 100 100)"/>
+        <circle cx="100" cy="100" r="8" fill="#2C2A4A"/>
+      </svg>
+    `;
+  }
+
+  function renderClockQ(level) {
+    const hour = randInt(1, 12);
+    const choices = makeNumericChoices(hour, 1, 12);
+
+    const choicesHTML = choices.map((h) => `
+      <button class="choice-btn" data-val="${h}">
+        <span class="choice-main">${h}:00</span>
+        <span class="choice-sub">${cap(numToEn(h))} o'clock</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="clock-stage">
+        ${buildClockSVG(hour)}
+        <div class="clock-hint-pill">💡 蓝色长针指着 12，红色短针指着几就是几点整！</div>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      '看一看小闹钟，现在是几点整呀？',
+      'Look at the clock! What time is it?',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const val = Number(btn.dataset.val);
+        if (val === hour) {
+          btn.classList.add('correct');
+          const line = `Yes! It is ${numToEn(hour)} o'clock!`;
+          onQuestionCorrect(line, line);
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong('看看红色的短指针指着数字几哦！', 'Look at the short red hand and try again!', 'Look at the short red hand and try again!');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 7: 2D Plane Shapes & Colors (Level 7) ----------
+  function build2DSVG(shapeId, hex) {
+    const face = `
+      <circle cx="40" cy="48" r="3.8" fill="#2C2A4A" />
+      <circle cx="60" cy="48" r="3.8" fill="#2C2A4A" />
+      <path d="M 43 58 Q 50 64 57 58" fill="none" stroke="#2C2A4A" stroke-width="3" stroke-linecap="round" />
+    `;
+    let body = '';
+    if (shapeId === 'circle') body = `<circle cx="50" cy="50" r="40" fill="${hex}" stroke="#fff" stroke-width="4" />`;
+    else if (shapeId === 'square') body = `<rect x="14" y="14" width="72" height="72" rx="10" fill="${hex}" stroke="#fff" stroke-width="4" />`;
+    else if (shapeId === 'rectangle') body = `<rect x="6" y="22" width="88" height="56" rx="10" fill="${hex}" stroke="#fff" stroke-width="4" />`;
+    else if (shapeId === 'triangle') body = `<polygon points="50,10 90,86 10,86" stroke-linejoin="round" fill="${hex}" stroke="#fff" stroke-width="4" />`;
+    else if (shapeId === 'parallelogram') body = `<polygon points="24,22 92,22 76,78 8,78" stroke-linejoin="round" fill="${hex}" stroke="#fff" stroke-width="4" />`;
+    else body = `<polygon points="50,8 62,36 92,38 69,58 76,88 50,72 24,88 31,58 8,38 38,36" stroke-linejoin="round" fill="${hex}" stroke="#fff" stroke-width="3.5" />`;
+    return `<svg viewBox="0 0 100 100" class="shape-svg">${body}${face}</svg>`;
+  }
+
+  function render2DShapeQ(level, basicOnly = false) {
+    const pool = basicOnly ? SHAPES_2D.slice(0, 4) : SHAPES_2D;
+    const shapes = shuffle(pool);
+    const colors = shuffle(COLORS);
+    const cards = shapes.map((sh, i) => ({ shape: sh, color: colors[i % colors.length] }));
+    const target = pickRandom(cards);
+
+    const cardsHTML = cards.map((item, idx) => `
+      <div class="shape-card" data-idx="${idx}" role="button" tabindex="0">
+        ${build2DSVG(item.shape.id, item.color.hex)}
+        <div class="shape-label-zh">${item.shape.zh}</div>
+        <div class="shape-label-en">${item.shape.en}</div>
+      </div>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">请找出：${target.color.zh}的<strong>${target.shape.zh}</strong>！</div>
+        <div class="prompt-en">🔈 Find the <u>${target.color.en} ${target.shape.en}</u>!</div>
+      </div>
+      <div class="shapes-grid">${cardsHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `请找出「${target.color.zh}的${target.shape.zh}」！`,
+      `Can you find the ${target.shape.en.toLowerCase()}?`,
+      true
+    );
+
+    stageEl.querySelectorAll('.shape-card').forEach((card) => {
+      card.addEventListener('click', () => {
+        if (state.locked) return;
+        const item = cards[Number(card.dataset.idx)];
+        if (item.shape.id === target.shape.id) {
+          card.classList.add('dance');
+          const praise = `Yes! That is a ${target.shape.en.toLowerCase()}! Awesome!`;
+          onQuestionCorrect(`Yes! That is a ${target.color.en} ${target.shape.en}!`, praise);
+        } else {
+          card.classList.add('wrong');
+          onQuestionWrong(
+            `这是${item.shape.zh}，我们要找${target.color.zh}的${target.shape.zh}哦！`,
+            `Can you find the ${target.shape.en.toLowerCase()}?`
+          );
+          setTimeout(() => card.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 8: Sorting & Grouping (Level 9) ----------
+  function renderSortQ(level, simpleTwo = false) {
+    const pool = simpleTwo ? SORT_CATEGORIES.slice(0, 2) : SORT_CATEGORIES;
+    const cats = shuffle(pool);
+    const targetCat = cats[0];
+    const otherCat = cats[1];
+    const targetCount = randInt(3, 6);
+    const otherCount = randInt(3, 5);
+
+    const mixed = shuffle([
+      ...Array.from({ length: targetCount }, () => ({ emoji: pickRandom(targetCat.items), isTarget: true })),
+      ...Array.from({ length: otherCount }, () => ({ emoji: pickRandom(otherCat.items), isTarget: false }))
+    ]);
+
+    const itemsHTML = mixed.map((it, i) => `
+      <div class="sort-item" data-idx="${i}" style="animation-delay:${(i * 0.03).toFixed(2)}s" role="button" tabindex="0">
+        ${it.emoji}
+      </div>
+    `).join('');
+
+    const choicesHTML = makeNumericChoices(targetCount, 1, 10).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n}</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">分类数一数：下面一共有几个<strong>「${targetCat.nameZh}」</strong>？（可以点一点做标记）</div>
+        <div class="prompt-en">🔈 How many <u>${targetCat.nameEn}</u> are there?</div>
+      </div>
+      <div class="sort-arena">${itemsHTML}</div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `请帮 CoCo 分类整理，数一数一共有几个「${targetCat.nameZh}」！`,
+      `Let's sort and count! How many ${targetCat.nameEn} do you see?`,
+      true
+    );
+
+    stageEl.querySelectorAll('.sort-item').forEach((el) => {
+      el.addEventListener('click', () => {
+        el.classList.toggle('marked');
+        CoCoAudio.playPop(3);
+      });
+    });
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const val = Number(btn.dataset.val);
+        if (val === targetCount) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`Yes! There are ${numToEn(targetCount)} ${targetCat.nameEn}!`);
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`再仔细只数「${targetCat.nameZh}」哦，点一下可以做绿色标记！`, `Count only the ${targetCat.nameEn}!`);
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 9: Tens & Ones Bundles (Levels 5 & 10) ----------
+  function renderBundlesQ(level, min, max, tensOnly = false) {
+    const num = tensOnly ? randInt(1, 10) * 10 : randInt(min, max);
+    const tens = Math.floor(num / 10);
+    const ones = num % 10;
+
+    const tensHTML = Array.from({ length: tens }, (_, i) =>
+      `<div class="ten-bundle" style="animation-delay:${(i * 0.05).toFixed(2)}s"></div>`
+    ).join('');
+    const onesHTML = ones > 0
+      ? Array.from({ length: ones }, (_, i) =>
+          `<div class="one-stick" style="animation-delay:${(i * 0.05).toFixed(2)}s"></div>`
+        ).join('')
+      : '<span style="color:#94a3b8; font-weight:800;">0 根</span>';
+
+    const choicesHTML = makeNumericChoices(num, min, max, tensOnly ? 10 : 1).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n}</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh"><strong>${tens} 个十</strong> 和 <strong>${ones} 个一</strong> 合起来是多少？</div>
+        <div class="prompt-en">🔈 ${tens} tens and ${ones} ones make what number?</div>
+      </div>
+      <div class="bundles-arena">
+        <div class="bundles-group">
+          <div class="tens-row">${tensHTML}</div>
+          <div class="bundles-label">十位：${tens} 捆（每捆 10 根）</div>
+        </div>
+        <div class="bundles-group">
+          <div class="ones-row">${onesHTML}</div>
+          <div class="bundles-label">个位：${ones} 根</div>
+        </div>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `数一数，${tens} 捆十根小棒加上 ${ones} 根单根小棒，一共是多少？`,
+      'Count the ten bundles and the single sticks! What number do they make?',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const val = Number(btn.dataset.val);
+        if (val === num) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`Yes! The number is ${numToEn(num)}!`, 'Awesome! You know your tens and ones!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`提示：十位写 ${tens}，个位写 ${ones} 哦！`, 'Look closely at the bundles of ten and try again!', 'Look closely at the bundles of ten and try again!');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 10: RMB Money & Mini Shop (Level 11) ----------
+  function renderMoneyQ(level, subType) {
+    let ans = 0;
+    let arenaHTML = '';
+    let zhPrompt = '';
+    let enPrompt = '';
+
+    if (subType === 'wallet') {
+      const bills = [];
+      const n10 = randInt(0, 2);
+      const n5 = randInt(1, 2);
+      const n1 = randInt(1, 3);
+      for (let i = 0; i < n10; i++) bills.push({ val: 10, html: '<div class="rmb-bill v10">¥10 十元</div>' });
+      for (let i = 0; i < n5; i++) bills.push({ val: 5, html: '<div class="rmb-bill v5">¥5 五元</div>' });
+      for (let i = 0; i < n1; i++) bills.push({ val: 1, html: '<div class="rmb-coin">1元</div>' });
+      ans = n10 * 10 + n5 * 5 + n1;
+
+      zhPrompt = '数一数钱包里一共有多少元人民币？';
+      enPrompt = "Let's count the bills and coins! How much money is in the wallet?";
+      arenaHTML = `
+        <div class="shop-arena">
+          <div class="rmb-wallet">${bills.map((b) => b.html).join('')}</div>
+        </div>
+      `;
+    } else {
+      const pair = shuffle(SHOP_ITEMS).slice(0, 2);
+      ans = pair[0].price + pair[1].price;
+      zhPrompt = `买一个「${pair[0].zh}」和一个「${pair[1].zh}」，一共需要多少元？`;
+      enPrompt = "Welcome to CoCo's mini shop! How much do these two items cost together?";
+      arenaHTML = `
+        <div class="shop-arena">
+          <div class="shop-items-row">
+            <div class="shop-tag-card">
+              <div class="shop-tag-emoji">${pair[0].emoji}</div>
+              <div class="shop-tag-name">${pair[0].zh} (${pair[0].en})</div>
+              <div class="shop-price-pill">${pair[0].price} 元</div>
+            </div>
+            <div class="calc-op-badge">+</div>
+            <div class="shop-tag-card">
+              <div class="shop-tag-emoji">${pair[1].emoji}</div>
+              <div class="shop-tag-name">${pair[1].zh} (${pair[1].en})</div>
+              <div class="shop-price-pill">${pair[1].price} 元</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    const choicesHTML = makeNumericChoices(ans, 1, 50).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n} 元</span>
+        <span class="choice-sub">${cap(numToEn(n))} yuan</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">🪙 ${zhPrompt}</div>
+        <div class="prompt-en">🔈 ${enPrompt}</div>
+      </div>
+      ${arenaHTML}
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(zhPrompt, enPrompt, true);
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const val = Number(btn.dataset.val);
+        if (val === ans) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`Yes! That is ${numToEn(ans)} yuan!`);
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong('把每张钱币的面额加起来再算一次哦！', 'Add them up and try again!');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 11: Pattern Sequence (Level 12) ----------
+  function renderPatternQ(level) {
+    const isNumPattern = Math.random() < 0.45;
+    let seq = [];
+    let ansDisplay = '';
+    let ansSpoken = '';
+    let options = [];
+
+    if (isNumPattern) {
+      const step = pickRandom([2, 5, 10]);
+      const start = step === 10 ? randInt(1, 4) * 10 : randInt(2, 10);
+      seq = [start, start + step, start + step * 2, start + step * 3];
+      const ans = start + step * 4;
+      ansDisplay = String(ans);
+      ansSpoken = numToEn(ans);
+      options = makeNumericChoices(ans, 1, 100, step === 10 ? 10 : 1).map((n) => ({
+        main: String(n),
+        sub: cap(numToEn(n)),
+        isCorrect: n === ans
+      }));
+    } else {
+      const pool = shuffle([
+        { e: '🍎', en: 'apple', zh: '苹果' },
+        { e: '🍌', en: 'banana', zh: '香蕉' },
+        { e: '⭐', en: 'star', zh: '星星' },
+        { e: '🎈', en: 'balloon', zh: '气球' },
+        { e: '🐱', en: 'cat', zh: '小猫' },
+        { e: '🐶', en: 'dog', zh: '小狗' }
+      ]);
+      const [A, B, C] = pool;
+      const useABC = Math.random() < 0.45;
+      if (useABC) {
+        seq = [A.e, B.e, C.e, A.e, B.e];
+        ansDisplay = C.e;
+        ansSpoken = C.en;
+        options = shuffle([A, B, C, pool[3]]).map((it) => ({
+          main: it.e,
+          sub: `${it.zh} · ${cap(it.en)}`,
+          isCorrect: it.e === C.e
+        }));
+      } else {
+        seq = [A.e, B.e, A.e, B.e, A.e];
+        ansDisplay = B.e;
+        ansSpoken = B.en;
+        options = shuffle([A, B, C, pool[3]]).map((it) => ({
+          main: it.e,
+          sub: `${it.zh} · ${cap(it.en)}`,
+          isCorrect: it.e === B.e
+        }));
+      }
+    }
+
+    const trackHTML = seq.map((s, i) =>
+      `<div class="pattern-slot" style="animation-delay:${(i * 0.05).toFixed(2)}s">${s}</div>`
+    ).join('') + `<div class="pattern-slot mystery" id="pattern-mystery">?</div>`;
+
+    const choicesHTML = options.map((opt, idx) => `
+      <button class="choice-btn" data-idx="${idx}">
+        <span class="choice-main">${opt.main}</span>
+        <span class="choice-sub">${opt.sub}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">🔍 找规律：问号「?」处下一个应该是什么？</div>
+        <div class="prompt-en">🔈 Find the pattern! What comes next?</div>
+      </div>
+      <div class="pattern-track">${trackHTML}</div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      '仔细观察排列的规律，想一想下一个应该填什么？',
+      'Look closely at the pattern! What comes next?',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const opt = options[Number(btn.dataset.idx)];
+        if (opt.isCorrect) {
+          btn.classList.add('correct');
+          const slot = document.getElementById('pattern-mystery');
+          slot.textContent = ansDisplay;
+          slot.classList.add('solved');
+          onQuestionCorrect(`Yes! Next is ${ansSpoken}!`, 'Awesome! You cracked the pattern!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong('再从头读一遍排列顺序找找规律哦！', 'Read the pattern from the beginning and try again!', 'Read the pattern from the beginning and try again!');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 12: Number Bonds 数的分与合 (Lessons 5 & 9) ----------
+  function renderBondQ(level, minWhole, maxWhole) {
+    const whole = randInt(minWhole, maxWhole);
+    const partA = randInt(1, whole - 1);
+    const ans = whole - partA;
+    const choicesHTML = makeNumericChoices(ans, 0, maxWhole).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n}</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="bond-stage">
+        <div class="gator-hint">🍒 ${whole} 可以分成 ${partA} 和几？（${partA} 和几合起来是 ${whole}？）</div>
+        <div class="bond-svg-wrap">
+          <svg viewBox="0 0 260 170" width="260" height="170" aria-hidden="true">
+            <line x1="130" y1="45" x2="56" y2="128" stroke="#E0A82E" stroke-width="6" stroke-linecap="round"/>
+            <line x1="130" y1="45" x2="204" y2="128" stroke="#4CC9F0" stroke-width="6" stroke-linecap="round"/>
+          </svg>
+          <div class="bond-node whole">${whole}</div>
+          <div class="bond-node part-a">${partA}</div>
+          <div class="bond-node part-b" id="bond-ans">?</div>
+        </div>
+        ${buildTenFramesHTML(partA, 0, false, 0)}
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `看樱桃分解图：${whole} 分成 ${partA} 和几呀？`,
+      "Let's split the number! Which number completes the number bond?",
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const val = Number(btn.dataset.val);
+        if (val === ans) {
+          btn.classList.add('correct');
+          const slot = document.getElementById('bond-ans');
+          slot.textContent = ans;
+          slot.classList.add('solved');
+          onQuestionCorrect(`${partA} and ${ans} make ${whole}!`, 'Awesome! You completed the number bond!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`想想 ${partA} 再加上几等于 ${whole} 哦！`);
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 13: Chain Add/Sub 连加连减 & 加减混合 (Lessons 12 & 13) ----------
+  function renderChainCalcQ(level, mixed = false) {
+    let a, b, c, op1, op2, ans;
+    if (!mixed) {
+      if (Math.random() < 0.5) {
+        op1 = '+'; op2 = '+';
+        a = randInt(1, 4);
+        b = randInt(1, 3);
+        c = randInt(1, Math.max(1, 10 - a - b));
+        ans = a + b + c;
+      } else {
+        op1 = '-'; op2 = '-';
+        a = randInt(6, 10);
+        b = randInt(1, 3);
+        c = randInt(1, a - b - 1);
+        ans = a - b - c;
+      }
+    } else {
+      if (Math.random() < 0.5) {
+        op1 = '+'; op2 = '-';
+        a = randInt(2, 6);
+        b = randInt(1, 10 - a);
+        c = randInt(1, a + b - 1);
+        ans = a + b - c;
+      } else {
+        op1 = '-'; op2 = '+';
+        a = randInt(5, 9);
+        b = randInt(1, a - 1);
+        c = randInt(1, 10 - (a - b));
+        ans = a - b + c;
+      }
+    }
+
+    const step1 = op1 === '+' ? a + b : a - b;
+    const choicesHTML = makeNumericChoices(ans, 0, 10).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n}</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="equation-banner">
+        <span class="eq-box">${a}</span>
+        <span class="eq-box op">${op1}</span>
+        <span class="eq-box">${b}</span>
+        <span class="eq-box op">${op2}</span>
+        <span class="eq-box">${c}</span>
+        <span>=</span>
+        <span class="eq-box answer-slot" id="eq-answer-slot">?</span>
+      </div>
+      <div class="calc-visual-stage">
+        <div class="gator-hint">🚂 从左往右一步一步算：先算 ${a} ${op1} ${b} = ${step1}，再算 ${step1} ${op2} ${c}！</div>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `从左到右算一算：${a} ${op1} ${b} ${op2} ${c} 等于几？`,
+      "Let's solve this step by step from left to right!",
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const val = Number(btn.dataset.val);
+        if (val === ans) {
+          btn.classList.add('correct');
+          const slot = document.getElementById('eq-answer-slot');
+          slot.textContent = ans;
+          slot.classList.add('solved');
+          onQuestionCorrect(`${a} ${op1} ${b} ${op2} ${c} = ${ans}!`);
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`先算前面两个数 ${a} ${op1} ${b} = ${step1}，再算 ${step1} ${op2} ${c} 哦！`);
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 14: Half-Past Clock 认识半点 (Lesson 37) ----------
+  function renderHalfClockQ(level) {
+    const hour = randInt(1, 12);
+    const hourAngle = (hour % 12) * 30 + 15; // halfway to next hour!
+    const nums = Array.from({ length: 12 }, (_, i) => {
+      const n = i + 1;
+      const rad = ((n * 30 - 90) * Math.PI) / 180;
+      const x = 100 + Math.cos(rad) * 70;
+      const y = 100 + Math.sin(rad) * 70 + 6;
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="16" font-weight="800" fill="#2C2A4A">${n}</text>`;
+    }).join('');
+
+    const clockSVG = `
+      <svg viewBox="0 0 200 200" class="clock-svg" aria-label="${hour}点半钟表">
+        <circle cx="100" cy="100" r="92" fill="#9B72FF" stroke="#7449E0" stroke-width="6"/>
+        <circle cx="100" cy="100" r="82" fill="#FFFFFF"/>
+        ${nums}
+        <!-- Minute hand pointing to 6 (30 mins) -->
+        <line x1="100" y1="100" x2="100" y2="164" stroke="#4CC9F0" stroke-width="6" stroke-linecap="round"/>
+        <!-- Hour hand halfway past hour -->
+        <line x1="100" y1="100" x2="100" y2="52" stroke="#FF6B6B" stroke-width="8" stroke-linecap="round" transform="rotate(${hourAngle} 100 100)"/>
+        <circle cx="100" cy="100" r="8" fill="#2C2A4A"/>
+      </svg>
+    `;
+
+    const choicesHTML = makeNumericChoices(hour, 1, 12).map((h) => `
+      <button class="choice-btn" data-val="${h}">
+        <span class="choice-main">${h}:30</span>
+        <span class="choice-sub">Half past ${numToEn(h)}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="clock-stage">
+        ${clockSVG}
+        <div class="clock-hint-pill">💡 蓝色长针指着 6 就是「半点（30分）」，看红短针刚走过数字几！</div>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      '看小闹钟：蓝色长针指着 6，现在是几点半呀？',
+      'Look at the clock! The long blue hand points to six, that means half past!',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (Number(btn.dataset.val) === hour) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`Half past ${numToEn(hour)} (${hour}:30)!`, 'Yes! Half past! You are great at telling time!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong('看看红色短指针刚刚走过数字几哦！', 'Look at the short red hand and try again!', 'Look at the short red hand and try again!');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 15: Composite Shape Picture 创意拼图数图形 (Lesson 23) ----------
+  function renderShapePuzzleQ(level) {
+    const puzzles = [
+      {
+        nameZh: '小火箭',
+        svg: `
+          <svg viewBox="0 0 240 210" class="puzzle-svg">
+            <!-- Nose cone (Triangle 1) -->
+            <polygon points="120,16 156,64 84,64" fill="#FF6B6B" stroke="#fff" stroke-width="3"/>
+            <!-- Body (Rectangle 1) -->
+            <rect x="84" y="64" width="72" height="92" fill="#4CC9F0" stroke="#fff" stroke-width="3"/>
+            <!-- Windows (Circles 2) -->
+            <circle cx="120" cy="94" r="14" fill="#FFD166" stroke="#fff" stroke-width="3"/>
+            <circle cx="120" cy="130" r="14" fill="#FFD166" stroke="#fff" stroke-width="3"/>
+            <!-- Left & Right Fins (Triangles 2 & 3) -->
+            <polygon points="84,116 50,156 84,156" fill="#06D6A0" stroke="#fff" stroke-width="3"/>
+            <polygon points="156,116 190,156 156,156" fill="#06D6A0" stroke="#fff" stroke-width="3"/>
+            <!-- Flame (Triangle 4) -->
+            <polygon points="104,156 136,156 120,194" fill="#FF9F43" stroke="#fff" stroke-width="3"/>
+          </svg>
+        `,
+        counts: [
+          { zh: '三角形', en: 'triangles', n: 4 },
+          { zh: '圆形', en: 'circles', n: 2 }
+        ]
+      },
+      {
+        nameZh: '小房子与太阳',
+        svg: `
+          <svg viewBox="0 0 240 210" class="puzzle-svg">
+            <!-- Sun (Circle 1) -->
+            <circle cx="195" cy="36" r="20" fill="#FFD166" stroke="#fff" stroke-width="3"/>
+            <!-- Roof (Triangle 1) -->
+            <polygon points="105,36 175,92 35,92" fill="#FF6B6B" stroke="#fff" stroke-width="3"/>
+            <!-- Wall (Rectangle 1) -->
+            <rect x="48" y="92" width="114" height="88" fill="#FFF3B0" stroke="#fff" stroke-width="3"/>
+            <!-- Windows (Squares 2) -->
+            <rect x="62" y="108" width="28" height="28" fill="#4CC9F0" stroke="#fff" stroke-width="3"/>
+            <rect x="120" y="108" width="28" height="28" fill="#4CC9F0" stroke="#fff" stroke-width="3"/>
+            <!-- Door (Rectangle 2) -->
+            <rect x="92" y="142" width="26" height="38" fill="#9B72FF" stroke="#fff" stroke-width="3"/>
+            <!-- Tree top (Triangle 2) -->
+            <polygon points="204,104 228,150 180,150" fill="#06D6A0" stroke="#fff" stroke-width="3"/>
+            <!-- Tree trunk (Rectangle 3) -->
+            <rect x="198" y="150" width="12" height="30" fill="#D97736" stroke="#fff" stroke-width="2"/>
+          </svg>
+        `,
+        counts: [
+          { zh: '三角形', en: 'triangles', n: 2 },
+          { zh: '正方形', en: 'squares', n: 2 },
+          { zh: '长方形', en: 'rectangles', n: 3 }
+        ]
+      }
+    ];
+
+    const puzzle = pickRandom(puzzles);
+    const ask = pickRandom(puzzle.counts);
+
+    const choicesHTML = makeNumericChoices(ask.n, 1, 6).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n} 个</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">🖼️ 数一数这幅「${puzzle.nameZh}」拼图里一共有几个<strong>${ask.zh}</strong>？</div>
+        <div class="prompt-en">🔈 How many <u>${ask.en}</u> can you find in this picture?</div>
+      </div>
+      <div class="puzzle-arena">${puzzle.svg}</div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `仔细观察「${puzzle.nameZh}」拼图，数一数一共有几个${ask.zh}？`,
+      'Look closely at this fun picture! How many shapes can you find?',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (Number(btn.dataset.val) === ask.n) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`Yes! ${ask.n} ${ask.en}!`, 'Great eyes! You counted every single shape!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`再仔细数一遍图里的${ask.zh}哦！`);
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 16: Illustrated Story Problems 应用题小故事 (Lesson 27) ----------
+  function renderStoryQ(level) {
+    const isAdd = Math.random() < 0.5;
+    const theme = pickRandom(COUNT_THEMES);
+    let a, b, ans, zhStory, enStory, visualIcons;
+
+    if (isAdd) {
+      a = randInt(5, 9);
+      b = randInt(3, 8);
+      ans = a + b;
+      zhStory = `CoCo 原来有 ${a} 个${theme.zh}，好朋友又送给它 ${b} 个，现在一共有几个${theme.zh}？`;
+      enStory = `CoCo had ${a} ${theme.plural} and got ${b} more. How many now?`;
+      visualIcons = `${theme.emoji.repeat(a)}  ➕  ${theme.emoji.repeat(b)}`;
+    } else {
+      a = randInt(11, 16);
+      b = randInt(4, 8);
+      ans = a - b;
+      zhStory = `草地上原来有 ${a} 个${theme.zh}，拿走了 ${b} 个，还剩下几个${theme.zh}？`;
+      enStory = `There were ${a} ${theme.plural}. ${b} went away. How many are left?`;
+      visualIcons = `${theme.emoji.repeat(a)}  ➖  ${b}个`;
+    }
+
+    const choicesHTML = makeNumericChoices(ans, 1, 20).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n} 个</span>
+        <span class="choice-sub">${cap(numToEn(n))}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="story-card">
+        <div class="story-text-zh">📖 ${zhStory}</div>
+        <div class="story-text-en">${enStory}</div>
+        <div class="story-icons">${visualIcons}</div>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      zhStory,
+      "Let's read this little math story together! What is the answer?",
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (Number(btn.dataset.val) === ans) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`Yes! ${a} ${isAdd ? '+' : '-'} ${b} = ${ans}!`, 'Wonderful! You solved the math story!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`提示：列算式 ${a} ${isAdd ? '+' : '-'} ${b} 算一算哦！`);
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Renderer 17: Mini Shop Change Making 购物找零 (Lesson 36) ----------
+  function renderChangeQ(level) {
+    const item = pickRandom(SHOP_ITEMS.filter((it) => it.price <= 12));
+    const paid = item.price <= 9 ? 10 : 20;
+    const ans = paid - item.price;
+
+    const choicesHTML = makeNumericChoices(ans, 1, 20).map((n) => `
+      <button class="choice-btn" data-val="${n}">
+        <span class="choice-main">${n} 元</span>
+        <span class="choice-sub">${cap(numToEn(n))} yuan</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="shapes-prompt">
+        <div class="prompt-zh">🧾 买一个 ${item.price} 元的「${item.zh}」，付给收银员 ${paid} 元，应该找回多少元？</div>
+        <div class="prompt-en">🔈 Paid ${paid} yuan for a ${item.price}-yuan ${item.en}. How much change?</div>
+      </div>
+      <div class="shop-arena">
+        <div class="shop-items-row">
+          <div class="rmb-bill v10">付 ¥${paid}</div>
+          <div class="calc-op-badge">-</div>
+          <div class="shop-tag-card">
+            <div class="shop-tag-emoji">${item.emoji}</div>
+            <div class="shop-tag-name">${item.zh} (${item.en})</div>
+            <div class="shop-price-pill">${item.price} 元</div>
+          </div>
+        </div>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `小小收银员，${paid} 元减去 ${item.price} 元，应该找回几元呢？`,
+      'You are the cashier! How much change should we give back?',
+      true
+    );
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (Number(btn.dataset.val) === ans) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`Change: ${ans} yuan!`, 'Awesome cashier! You gave the exact right change!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`算一算 ${paid} - ${item.price} 等于几元哦！`, 'Add the prices together and give it another try!');
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---------- Sticker Modal ----------
+  function renderStickerAlbum() {
+    stickerGrid.innerHTML = '';
+    STICKERS.forEach((s) => {
+      const unlocked = state.stars >= s.req;
+      const div = document.createElement('div');
+      div.className = `sticker-slot ${unlocked ? '' : 'locked'}`;
+      div.innerHTML = `
+        <div class="sticker-emoji">${s.emoji}</div>
+        <div class="sticker-name">${s.zh}</div>
+        <div class="sticker-req">${unlocked ? s.en : `需要 ${s.req} ⭐`}</div>
+      `;
+      if (unlocked) {
+        div.addEventListener('click', () => {
+          CoCoAudio.playSuccess();
+          CoCoAudio.speakEN('Amazing! You unlocked a shiny new sticker!');
+          launchConfetti(35);
+        });
+      }
+      stickerGrid.appendChild(div);
+    });
+  }
+
+  // ---------- Global Events ----------
+  document.getElementById('btn-home').addEventListener('click', renderMap);
+  btnBackMap.addEventListener('click', () => {
+    CoCoAudio.playPop(1);
+    renderMap();
+  });
+
+  document.getElementById('btn-repeat-speech').addEventListener('click', () => {
+    CoCoAudio.playPop(3);
+    CoCoAudio.speakEN(state.lastSpeechEN);
+  });
+
+  mascotEl.addEventListener('click', () => {
+    animateMascot('cheer');
+    CoCoAudio.playPop(5);
+    CoCoAudio.speakEN(state.lastSpeechEN);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    const nowMuted = CoCoAudio.setMuted(!CoCoAudio.isMuted());
+    soundBtn.textContent = nowMuted ? '🔇' : '🔊';
+    soundBtn.classList.toggle('muted', nowMuted);
+    if (!nowMuted) CoCoAudio.playPop(4);
+  });
+
+  document.getElementById('btn-stickers').addEventListener('click', () => {
+    CoCoAudio.playPop(3);
+    renderStickerAlbum();
+    stickerModal.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-close-modal').addEventListener('click', () => {
+    stickerModal.classList.add('hidden');
+  });
+  stickerModal.addEventListener('click', (e) => {
+    if (e.target === stickerModal) stickerModal.classList.add('hidden');
+  });
+
+  // Level Complete Modal Buttons
+  document.getElementById('btn-lc-map').addEventListener('click', () => {
+    levelModal.classList.add('hidden');
+    renderMap();
+  });
+  document.getElementById('btn-lc-replay').addEventListener('click', () => {
+    levelModal.classList.add('hidden');
+    startLevel(state.activeLevelId);
+  });
+  document.getElementById('btn-lc-next').addEventListener('click', () => {
+    levelModal.classList.add('hidden');
+    startLevel(Math.min(LEVELS.length, state.activeLevelId + 1));
+  });
+
+  // ---------- Init & IndexedDB Hydration ----------
+  updateHUD();
+  renderMap();
+
+  CoCoStorage.hydrateFromIDB({
+    stars: state.stars,
+    unlockedLevel: state.unlockedLevel,
+    levelStars: state.levelStars,
+    freeUnlock: state.freeUnlock,
+    totalAnswered: state.totalAnswered
+  }).then((hydrated) => {
+    if (
+      hydrated.stars !== state.stars ||
+      hydrated.unlockedLevel !== state.unlockedLevel ||
+      Object.keys(hydrated.levelStars).length !== Object.keys(state.levelStars).length
+    ) {
+      state.stars = hydrated.stars;
+      state.unlockedLevel = hydrated.unlockedLevel;
+      state.levelStars = hydrated.levelStars;
+      state.totalAnswered = hydrated.totalAnswered;
+      updateHUD();
+      if (state.view === 'map') renderMap();
+    }
+  });
+})();

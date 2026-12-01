@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CoCo 一年级数学英语大冒险 · Grade 1 Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Animated Storybook Background -->
+  <div class="bg-scene" aria-hidden="true">
+    <div class="sun">
+      <div class="sun-rays"></div>
+    </div>
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <div class="hill hill-back"></div>
+    <div class="hill hill-front"></div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main App Container -->
+  <div class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="top-bar">
+      <div class="brand" id="btn-home" role="button" tabindex="0" title="回到闯关地图">
+        <span class="brand-badge">🏝️</span>
+        <div class="brand-text">
+          <h1>CoCo 一年级数学英语大冒险</h1>
+          <p class="subtitle">Grade 1 Full Curriculum · 上册20课 + 下册20课（共40课）</p>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="stat-pill map-pill hidden" id="btn-back-map" title="返回闯关地图">
+          🗺️ <span>返回地图</span>
+        </button>
+
+        <div class="stat-pill star-pill" id="btn-stickers" role="button" tabindex="0" title="查看我的贴纸册">
+          <span class="pill-icon">⭐</span>
+          <span id="star-count">0</span>
+          <span class="pill-label">贴纸册</span>
+        </div>
+
+        <div class="stat-pill streak-pill" title="连续答对次数">
+          <span class="pill-icon">🔥</span>
+          <span id="streak-count">0</span>
+        </div>
+
+        <button class="icon-btn" id="btn-sound" aria-label="开关声音" title="开关音效与语音">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- Mascot Companion Banner -->
+    <section class="mascot-bar" aria-live="polite">
+      <div class="mascot-avatar" id="coco-mascot" role="button" tabindex="0" title="点点 CoCo 听它说话！">
+        <svg viewBox="0 0 120 120" class="coco-svg" aria-label="CoCo小熊">
+          <circle cx="28" cy="30" r="16" fill="#D97736" />
+          <circle cx="28" cy="30" r="9" fill="#FBD3A8" />
+          <circle cx="92" cy="30" r="16" fill="#D97736" />
+          <circle cx="92" cy="30" r="9" fill="#FBD3A8" />
+          <circle cx="60" cy="64" r="42" fill="#E88D44" />
+          <path d="M 30 98 Q 60 112 90 98 Q 84 116 60 118 Q 36 116 30 98 Z" fill="#4CC9F0" />
+          <ellipse cx="60" cy="74" rx="18" ry="14" fill="#FFF3E0" />
+          <ellipse cx="60" cy="69" rx="7" ry="5" fill="#5A331C" />
+          <path d="M 52 78 Q 60 86 68 78" fill="none" stroke="#5A331C" stroke-width="3.2" stroke-linecap="round" />
+          <ellipse cx="34" cy="72" rx="7" ry="4.5" fill="#FF8FA3" opacity="0.7" />
+          <ellipse cx="86" cy="72" rx="7" ry="4.5" fill="#FF8FA3" opacity="0.7" />
+          <g class="coco-eyes">
+            <circle cx="44" cy="56" r="5.5" fill="#2B1B12" />
+            <circle cx="46" cy="54" r="2" fill="#FFFFFF" />
+            <circle cx="76" cy="56" r="5.5" fill="#2B1B12" />
+            <circle cx="78" cy="54" r="2" fill="#FFFFFF" />
+          </g>
+          <path d="M 42 25 L 60 8 L 78 25 Z" fill="#FFD166" stroke="#F4A261" stroke-width="2" />
+          <circle cx="60" cy="8" r="4" fill="#FF6B6B" />
+        </svg>
+      </div>
+
+      <div class="speech-bubble">
+        <div class="speech-zh" id="mascot-zh">欢迎来到一年级数学英语奇幻岛！选择关卡开始大冒险吧！</div>
+        <div class="speech-en-row">
+          <span class="speech-en" id="mascot-en">Welcome to Grade 1 Math &amp; English Island! Choose a level!</span>
+          <button class="speak-mini-btn" id="btn-repeat-speech" title="再读一遍英语">🔈 Listen</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Dynamic Stage (Either Adventure Map OR Active Level) -->
+    <main class="stage-card" id="stage"></main>
+
+    <!-- Footer English Word Bank Quick Bar -->
+    <footer class="word-tip-bar">
+      <span class="tip-badge">💡 本关英语小词卡 (点击发音)</span>
+      <div class="word-chips" id="word-chips"></div>
+    </footer>
+  </div>
+
+  <!-- Sticker Album Modal -->
+  <div class="modal-overlay hidden" id="sticker-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">🏆 我的奇幻贴纸册 · Sticker Album</h2>
+        <button class="close-btn" id="btn-close-modal" aria-label="关闭">✕</button>
+      </div>
+      <p class="modal-desc">每收集 <strong>4 颗星星 ⭐</strong> 解锁一枚新贴纸，点击贴纸听英语表扬！</p>
+      <div class="sticker-grid" id="sticker-grid"></div>
+    </div>
+  </div>
+
+  <!-- Level Complete Celebration Modal -->
+  <div class="modal-overlay hidden" id="level-modal" role="dialog" aria-modal="true">
+    <div class="modal-card level-complete-card">
+      <div class="lc-trophy" id="lc-trophy">🏆</div>
+      <h2 id="lc-title">🎉 恭喜过关！</h2>
+      <p class="lc-en" id="lc-en">Level Complete! Awesome Job!</p>
+      <div class="lc-stars" id="lc-stars">⭐⭐⭐</div>
+      <p class="lc-score" id="lc-score">答对 5 / 5 题</p>
+      <div class="lc-actions">
+        <button class="toy-btn outline" id="btn-lc-map">🗺️ 返回地图</button>
+        <button class="toy-btn sunny" id="btn-lc-replay">🔄 再玩一次</button>
+        <button class="toy-btn mint" id="btn-lc-next">🚀 下一关</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="tts-manifest.js"></script>
+  <script src="storage.js"></script>
+  <script src="audio.js"></script>
+  <script src="curriculum.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
