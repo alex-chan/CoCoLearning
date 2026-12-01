@@ -26,26 +26,26 @@ const CoCoCurriculum = (() => {
   }
 
   const COUNT_THEMES = [
-    { emoji: '🍎', zh: '苹果', singular: 'apple', plural: 'apples' },
-    { emoji: '⭐', zh: '星星', singular: 'star', plural: 'stars' },
-    { emoji: '🦆', zh: '小鸭子', singular: 'duck', plural: 'ducks' },
-    { emoji: '🧁', zh: '纸杯蛋糕', singular: 'cupcake', plural: 'cupcakes' },
-    { emoji: '🦋', zh: '蝴蝶', singular: 'butterfly', plural: 'butterflies' },
-    { emoji: '🚀', zh: '小火箭', singular: 'rocket', plural: 'rockets' },
-    { emoji: '🍓', zh: '草莓', singular: 'strawberry', plural: 'strawberries' },
-    { emoji: '🎈', zh: '气球', singular: 'balloon', plural: 'balloons' }
+    { art: 'apple',      emoji: '🍎', zh: '苹果', singular: 'apple', plural: 'apples' },
+    { art: 'star_obj',   emoji: '⭐', zh: '星星', singular: 'star', plural: 'stars' },
+    { art: 'duck',       emoji: '🦆', zh: '小鸭子', singular: 'duck', plural: 'ducks' },
+    { art: 'cupcake',    emoji: '🧁', zh: '纸杯蛋糕', singular: 'cupcake', plural: 'cupcakes' },
+    { art: 'butterfly',  emoji: '🦋', zh: '蝴蝶', singular: 'butterfly', plural: 'butterflies' },
+    { art: 'rocket',     emoji: '🚀', zh: '小火箭', singular: 'rocket', plural: 'rockets' },
+    { art: 'strawberry', emoji: '🍓', zh: '草莓', singular: 'strawberry', plural: 'strawberries' },
+    { art: 'balloon',    emoji: '🎈', zh: '气球', singular: 'balloon', plural: 'balloons' }
   ];
 
   const POSITION_ITEMS = [
-    { emoji: '🐱', zh: '小猫', en: 'cat' },
-    { emoji: '🐶', zh: '小狗', en: 'dog' },
-    { emoji: '🐰', zh: '小兔', en: 'rabbit' },
-    { emoji: '🐼', zh: '熊猫', en: 'panda' },
-    { emoji: '🦊', zh: '小狐狸', en: 'fox' },
-    { emoji: '🐸', zh: '青蛙', en: 'frog' },
-    { emoji: '🍎', zh: '苹果', en: 'apple' },
-    { emoji: '⭐', zh: '星星', en: 'star' },
-    { emoji: '🚗', zh: '小汽车', en: 'car' }
+    { art: 'cat',      emoji: '🐱', zh: '小猫', en: 'cat' },
+    { art: 'dog',      emoji: '🐶', zh: '小狗', en: 'dog' },
+    { art: 'rabbit',   emoji: '🐰', zh: '小兔', en: 'rabbit' },
+    { art: 'panda',    emoji: '🐼', zh: '熊猫', en: 'panda' },
+    { art: 'fox',      emoji: '🦊', zh: '小狐狸', en: 'fox' },
+    { art: 'frog',     emoji: '🐸', zh: '青蛙', en: 'frog' },
+    { art: 'apple',    emoji: '🍎', zh: '苹果', en: 'apple' },
+    { art: 'star_obj', emoji: '⭐', zh: '星星', en: 'star' },
+    { art: 'car',      emoji: '🚗', zh: '小汽车', en: 'car' }
   ];
 
   const SHAPES_3D = [
@@ -74,20 +74,20 @@ const CoCoCurriculum = (() => {
   ];
 
   const SHOP_ITEMS = [
-    { emoji: '🧸', zh: '小熊玩具', en: 'teddy bear', price: 8 },
-    { emoji: '🍦', zh: '冰淇淋', en: 'ice cream', price: 3 },
-    { emoji: '✏️', zh: '铅笔', en: 'pencil', price: 2 },
-    { emoji: '📘', zh: '绘本', en: 'book', price: 10 },
-    { emoji: '⚽', zh: '小足球', en: 'ball', price: 12 },
-    { emoji: '🍭', zh: '棒棒糖', en: 'lollipop', price: 1 },
-    { emoji: '🧃', zh: '果汁', en: 'juice', price: 4 },
-    { emoji: '🎨', zh: '水彩笔', en: 'crayons', price: 6 }
+    { art: 'teddy',     emoji: '🧸', zh: '小熊玩具', en: 'teddy bear', price: 8 },
+    { art: 'icecream',  emoji: '🍦', zh: '冰淇淋', en: 'ice cream', price: 3 },
+    { art: 'pencil',    emoji: '✏️', zh: '铅笔', en: 'pencil', price: 2 },
+    { art: 'book_item', emoji: '📘', zh: '绘本', en: 'book', price: 10 },
+    { art: 'soccer',    emoji: '⚽', zh: '小足球', en: 'ball', price: 12 },
+    { art: 'lollipop',  emoji: '🍭', zh: '棒棒糖', en: 'lollipop', price: 1 },
+    { art: 'juice',     emoji: '🧃', zh: '果汁', en: 'juice', price: 4 },
+    { art: 'crayons',   emoji: '🎨', zh: '水彩笔', en: 'crayons', price: 6 }
   ];
 
   const SORT_CATEGORIES = [
-    { nameZh: '水果', nameEn: 'fruits', items: ['🍎', '🍌', '🍇', '🍓', '🍉', '🍊'] },
-    { nameZh: '小动物', nameEn: 'animals', items: ['🐱', '🐶', '🐰', '🐼', '🐸', '🦁'] },
-    { nameZh: '交通工具', nameEn: 'vehicles', items: ['🚗', '🚌', '🚀', '🚲', '✈️', '🚂'] }
+    { nameZh: '水果', nameEn: 'fruits', items: ['apple', 'banana', 'grape', 'strawberry'] },
+    { nameZh: '小动物', nameEn: 'animals', items: ['cat', 'dog', 'rabbit', 'panda', 'frog', 'fox'] },
+    { nameZh: '交通工具', nameEn: 'vehicles', items: ['car', 'bus', 'rocket', 'airplane'] }
   ];
 
   // Helper word sets to keep definitions clean

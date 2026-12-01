@@ -95,7 +95,7 @@
     list.forEach((chip) => {
       const btn = document.createElement('button');
       btn.className = 'word-chip';
-      btn.textContent = `🔈 ${chip.label}`;
+      btn.innerHTML = `${CoCoIcons.get('speakerBlue', 15)} <span>${chip.label}</span>`;
       btn.addEventListener('click', () => {
         CoCoAudio.playPop(3);
         CoCoAudio.speakEN(chip.say);
@@ -527,7 +527,7 @@
 
     const itemsHTML = Array.from({ length: target }, (_, i) => `
       <div class="count-item" data-idx="${i}" style="animation-delay:${(i * 0.04).toFixed(2)}s" role="button" tabindex="0">
-        <span>${theme.emoji}</span>
+        ${CoCoIcons.art(theme.art, 44)}
       </div>
     `).join('');
 
@@ -597,7 +597,7 @@
 
     const cellsHTML = gridItems.map((item, i) => `
       <div class="pos-cell ${i === 4 ? 'anchor' : ''}" data-idx="${i}" role="button" tabindex="0">
-        <span>${item.emoji}</span>
+        ${CoCoIcons.art(item.art, 46)}
         <span class="pos-cell-label">${item.zh}</span>
       </div>
     `).join('');
@@ -605,8 +605,8 @@
     stageEl.innerHTML = `
       ${buildLevelTopbar(level)}
       <div class="shapes-prompt">
-        <div class="prompt-zh">请点击在「${centerItem.emoji} ${centerItem.zh}」<strong>${dir.zh}</strong>的伙伴！</div>
-        <div class="prompt-en">🔈 Tap the friend <u>${dir.prep} ${centerItem.en}</u>!</div>
+        <div class="prompt-zh">请点击在「${centerItem.zh}」<strong>${dir.zh}</strong>的伙伴！</div>
+        <div class="prompt-en">${CoCoIcons.get('speakerBlue', 16)} Tap the friend <u>${dir.prep} ${centerItem.en}</u>!</div>
       </div>
       <div class="pos-grid">${cellsHTML}</div>
     `;
@@ -741,8 +741,8 @@
     if (showVisuals) {
       let groupsHTML = '';
       if (!isSub) {
-        const gA = Array.from({ length: a }, () => `<span class="calc-emoji">${theme.emoji}</span>`).join('');
-        const gB = Array.from({ length: b }, () => `<span class="calc-emoji">${theme.emoji}</span>`).join('');
+        const gA = Array.from({ length: a }, () => `<span class="calc-emoji">${CoCoIcons.art(theme.art, 34)}</span>`).join('');
+        const gB = Array.from({ length: b }, () => `<span class="calc-emoji">${CoCoIcons.art(theme.art, 34)}</span>`).join('');
         groupsHTML = `
           <div class="calc-groups">
             <div class="calc-group group-a" id="group-a">${gA}</div>
@@ -753,7 +753,7 @@
       } else {
         const items = Array.from({ length: a }, (_, i) => {
           const isRemoved = i >= a - b;
-          return `<span class="calc-emoji ${isRemoved ? 'removable' : ''}">${theme.emoji}</span>`;
+          return `<span class="calc-emoji ${isRemoved ? 'removable' : ''}">${CoCoIcons.art(theme.art, 34)}</span>`;
         }).join('');
         groupsHTML = `<div class="calc-groups"><div class="calc-group group-a" style="max-width:560px">${items}</div></div>`;
       }
@@ -953,8 +953,8 @@
     const theme = pickRandom(COUNT_THEMES);
     const tiltClass = left > right ? 'tilt-left' : left < right ? 'tilt-right' : 'tilt-even';
 
-    const leftIcons = theme.emoji.repeat(Math.min(left, 10)) + (left > 10 ? ` +${left - 10}` : '');
-    const rightIcons = theme.emoji.repeat(Math.min(right, 10)) + (right > 10 ? ` +${right - 10}` : '');
+    const leftIcons = Array.from({ length: Math.min(left, 10) }, () => CoCoIcons.art(theme.art, 17)).join('') + (left > 10 ? ` <span style="font-size:0.8rem;font-weight:900;">+${left - 10}</span>` : '');
+    const rightIcons = Array.from({ length: Math.min(right, 10) }, () => CoCoIcons.art(theme.art, 17)).join('') + (right > 10 ? ` <span style="font-size:0.8rem;font-weight:900;">+${right - 10}</span>` : '');
 
     stageEl.innerHTML = `
       ${buildLevelTopbar(level)}
@@ -1155,13 +1155,13 @@
     const otherCount = randInt(3, 5);
 
     const mixed = shuffle([
-      ...Array.from({ length: targetCount }, () => ({ emoji: pickRandom(targetCat.items), isTarget: true })),
-      ...Array.from({ length: otherCount }, () => ({ emoji: pickRandom(otherCat.items), isTarget: false }))
+      ...Array.from({ length: targetCount }, () => ({ art: pickRandom(targetCat.items), isTarget: true })),
+      ...Array.from({ length: otherCount }, () => ({ art: pickRandom(otherCat.items), isTarget: false }))
     ]);
 
     const itemsHTML = mixed.map((it, i) => `
       <div class="sort-item" data-idx="${i}" style="animation-delay:${(i * 0.03).toFixed(2)}s" role="button" tabindex="0">
-        ${it.emoji}
+        ${CoCoIcons.art(it.art, 44)}
       </div>
     `).join('');
 
@@ -1307,13 +1307,13 @@
         <div class="shop-arena">
           <div class="shop-items-row">
             <div class="shop-tag-card">
-              <div class="shop-tag-emoji">${pair[0].emoji}</div>
+              <div class="shop-tag-emoji">${CoCoIcons.art(pair[0].art, 52)}</div>
               <div class="shop-tag-name">${pair[0].zh} (${pair[0].en})</div>
               <div class="shop-price-pill">${pair[0].price} 元</div>
             </div>
             <div class="calc-op-badge">+</div>
             <div class="shop-tag-card">
-              <div class="shop-tag-emoji">${pair[1].emoji}</div>
+              <div class="shop-tag-emoji">${CoCoIcons.art(pair[1].art, 52)}</div>
               <div class="shop-tag-name">${pair[1].zh} (${pair[1].en})</div>
               <div class="shop-price-pill">${pair[1].price} 元</div>
             </div>
@@ -1379,32 +1379,32 @@
       }));
     } else {
       const pool = shuffle([
-        { e: '🍎', en: 'apple', zh: '苹果' },
-        { e: '🍌', en: 'banana', zh: '香蕉' },
-        { e: '⭐', en: 'star', zh: '星星' },
-        { e: '🎈', en: 'balloon', zh: '气球' },
-        { e: '🐱', en: 'cat', zh: '小猫' },
-        { e: '🐶', en: 'dog', zh: '小狗' }
+        { art: 'apple', en: 'apple', zh: '苹果' },
+        { art: 'banana', en: 'banana', zh: '香蕉' },
+        { art: 'star_obj', en: 'star', zh: '星星' },
+        { art: 'balloon', en: 'balloon', zh: '气球' },
+        { art: 'cat', en: 'cat', zh: '小猫' },
+        { art: 'dog', en: 'dog', zh: '小狗' }
       ]);
       const [A, B, C] = pool;
       const useABC = Math.random() < 0.45;
       if (useABC) {
-        seq = [A.e, B.e, C.e, A.e, B.e];
-        ansDisplay = C.e;
+        seq = [A, B, C, A, B].map((x) => CoCoIcons.art(x.art, 40));
+        ansDisplay = CoCoIcons.art(C.art, 40);
         ansSpoken = C.en;
         options = shuffle([A, B, C, pool[3]]).map((it) => ({
-          main: it.e,
+          main: CoCoIcons.art(it.art, 38),
           sub: `${it.zh} · ${cap(it.en)}`,
-          isCorrect: it.e === C.e
+          isCorrect: it.art === C.art
         }));
       } else {
-        seq = [A.e, B.e, A.e, B.e, A.e];
-        ansDisplay = B.e;
+        seq = [A, B, A, B, A].map((x) => CoCoIcons.art(x.art, 40));
+        ansDisplay = CoCoIcons.art(B.art, 40);
         ansSpoken = B.en;
         options = shuffle([A, B, C, pool[3]]).map((it) => ({
-          main: it.e,
+          main: CoCoIcons.art(it.art, 38),
           sub: `${it.zh} · ${cap(it.en)}`,
-          isCorrect: it.e === B.e
+          isCorrect: it.art === B.art
         }));
       }
     }
@@ -1443,7 +1443,7 @@
         if (opt.isCorrect) {
           btn.classList.add('correct');
           const slot = document.getElementById('pattern-mystery');
-          slot.textContent = ansDisplay;
+          slot.innerHTML = ansDisplay;
           slot.classList.add('solved');
           onQuestionCorrect(`Yes! Next is ${ansSpoken}!`, 'Awesome! You cracked the pattern!');
         } else {
@@ -1764,14 +1764,14 @@
       ans = a + b;
       zhStory = `CoCo 原来有 ${a} 个${theme.zh}，好朋友又送给它 ${b} 个，现在一共有几个${theme.zh}？`;
       enStory = `CoCo had ${a} ${theme.plural} and got ${b} more. How many now?`;
-      visualIcons = `${theme.emoji.repeat(a)}  ➕  ${theme.emoji.repeat(b)}`;
+      visualIcons = `${Array.from({ length: a }, () => CoCoIcons.art(theme.art, 28)).join('')} <strong style="margin:0 8px;color:#7449e0;">+</strong> ${Array.from({ length: b }, () => CoCoIcons.art(theme.art, 28)).join('')}`;
     } else {
       a = randInt(11, 16);
       b = randInt(4, 8);
       ans = a - b;
       zhStory = `草地上原来有 ${a} 个${theme.zh}，拿走了 ${b} 个，还剩下几个${theme.zh}？`;
       enStory = `There were ${a} ${theme.plural}. ${b} went away. How many are left?`;
-      visualIcons = `${theme.emoji.repeat(a)}  ➖  ${b}个`;
+      visualIcons = `${Array.from({ length: a }, () => CoCoIcons.art(theme.art, 26)).join('')} <strong style="margin:0 8px;color:#d94b4b;">- ${b}个</strong>`;
     }
 
     const choicesHTML = makeNumericChoices(ans, 1, 20).map((n) => `
@@ -1836,7 +1836,7 @@
           <div class="rmb-bill v10">付 ¥${paid}</div>
           <div class="calc-op-badge">-</div>
           <div class="shop-tag-card">
-            <div class="shop-tag-emoji">${item.emoji}</div>
+            <div class="shop-tag-emoji">${CoCoIcons.art(item.art, 52)}</div>
             <div class="shop-tag-name">${item.zh} (${item.en})</div>
             <div class="shop-price-pill">${item.price} 元</div>
           </div>
@@ -1880,7 +1880,7 @@
 
     const cardsHTML = line.map((it, i) => `
       <div class="queue-card" data-idx="${i}" role="button" tabindex="0">
-        <span>${it.emoji}</span>
+        ${CoCoIcons.art(it.art, 48)}
         <span class="pos-cell-label">${it.zh}</span>
       </div>
     `).join('');
@@ -1925,8 +1925,8 @@
 
     const cardsHTML = line.map((it, i) => `
       <div class="queue-card ${i === anchorIdx ? 'anchor' : ''}" data-idx="${i}" role="button" tabindex="0">
-        <span>${it.emoji}</span>
-        <span class="pos-cell-label">${i === 0 ? '🚩排头' : it.zh}</span>
+        ${CoCoIcons.art(it.art, 48)}
+        <span class="pos-cell-label">${i === 0 ? '排头' : it.zh}</span>
       </div>
     `).join('');
 

@@ -1,307 +1,119 @@
 /* =========================================================
-   CoCo Storybook Illustrated SVG Icon Pack
-   Crisp, colorful, kawaii-glossy vector icons for Grade 1 UI
+   CoCo Storybook Illustrated SVG Pack (v2 Complete)
+   - 40 100% UNIQUE lesson card icons (zero duplicates!)
+   - 26 Kawaii illustrated in-lesson object SVGs (fruits, animals, toys, vehicles)
+   - Crisp HUD & UI SVGs (star, flame, sound, map, lock, speaker, etc.)
    ========================================================= */
 
 const CoCoIcons = (() => {
-  const SVGS = {
-    // ---- HUD & UI Icons ----
-    star: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <defs>
-          <linearGradient id="gStar" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#FFF07C"/>
-            <stop offset="55%" stop-color="#FFD166"/>
-            <stop offset="100%" stop-color="#F59E0B"/>
-          </linearGradient>
-        </defs>
-        <path d="M24 4.5l5.6 11.4 12.6 1.8-9.1 8.9 2.2 12.5L24 33.2 12.7 39.1l2.2-12.5-9.1-8.9 12.6-1.8z"
-              fill="url(#gStar)" stroke="#D97706" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M24 9.5l3.6 7.4 7.8 1.1-5.6 5.5" fill="none" stroke="#FFFBEB" stroke-width="2" stroke-linecap="round" opacity="0.75"/>
-      </svg>`,
-
-    starEmpty: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <path d="M24 5.5l5.4 11 12.1 1.7-8.8 8.6 2.1 12L24 33.1 13.2 38.8l2.1-12-8.8-8.6 12.1-1.7z"
-              fill="#E2E8F0" stroke="#CBD5E1" stroke-width="2.4" stroke-linejoin="round"/>
-      </svg>`,
-
-    flame: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <defs>
-          <linearGradient id="gFlame" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#FFE066"/>
-            <stop offset="45%" stop-color="#FF8C42"/>
-            <stop offset="100%" stop-color="#EF476F"/>
-          </linearGradient>
-        </defs>
-        <path d="M25 5c2 8 11 11 11 22a12 12 0 0 1-24 0c0-6 4-11 7-14 0 4 2 6 4 6-1-5 0-10 2-14z"
-              fill="url(#gFlame)" stroke="#D93B5C" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M24 22c3 3 5 6 5 10a5 5 0 0 1-10 0c0-3 2-7 5-10z" fill="#FFF3B0"/>
-      </svg>`,
-
-    soundOn: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <path d="M10 19h8l10-9v28l-10-9h-8a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3z" fill="#FFFFFF"/>
-        <path d="M33 17a9 9 0 0 1 0 14M38 12a16 16 0 0 1 0 24" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
-      </svg>`,
-
-    soundOff: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <path d="M10 19h8l10-9v28l-10-9h-8a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3z" fill="#FFFFFF" opacity="0.85"/>
-        <path d="M33 18l10 12M43 18L33 30" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
-      </svg>`,
-
-    map: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <polygon points="6,12 18,8 18,38 6,42" fill="#72EFDD" stroke="#0F766E" stroke-width="2.2" stroke-linejoin="round"/>
-        <polygon points="18,8 30,13 30,42 18,38" fill="#A0F0ED" stroke="#0F766E" stroke-width="2.2" stroke-linejoin="round"/>
-        <polygon points="30,13 42,9 42,39 30,42" fill="#4CC9F0" stroke="#0F766E" stroke-width="2.2" stroke-linejoin="round"/>
-        <circle cx="24" cy="21" r="5" fill="#FF6B6B" stroke="#FFFFFF" stroke-width="2"/>
-      </svg>`,
-
-    shieldSave: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <path d="M24 5l16 6v12c0 10.5-6.8 17.5-16 20-9.2-2.5-16-9.5-16-20V11l16-6z"
-              fill="#06D6A0" stroke="#047857" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M16 24l5.5 5.5L33 18" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>`,
-
-    lock: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <path d="M16 21v-6a8 8 0 0 1 16 0v6" fill="none" stroke="#64748B" stroke-width="4" stroke-linecap="round"/>
-        <rect x="11" y="21" width="26" height="20" rx="6" fill="#CBD5E1" stroke="#64748B" stroke-width="2.4"/>
-        <circle cx="24" cy="30" r="3" fill="#475569"/>
-      </svg>`,
-
-    unlock: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <path d="M16 21v-6a8 8 0 0 1 15-3.8" fill="none" stroke="#059669" stroke-width="4" stroke-linecap="round"/>
-        <rect x="11" y="21" width="26" height="20" rx="6" fill="#34D399" stroke="#059669" stroke-width="2.4"/>
-        <circle cx="24" cy="30" r="3" fill="#FFFFFF"/>
-      </svg>`,
-
-    book1: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <rect x="9" y="7" width="30" height="34" rx="6" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.5"/>
-        <path d="M15 7v34" stroke="#1D6FA5" stroke-width="2.5"/>
-        <rect x="20" y="14" width="13" height="6" rx="2.5" fill="#FFFFFF"/>
-        <circle cx="26.5" cy="29" r="4" fill="#FFD166"/>
-      </svg>`,
-
-    book2: `
-      <svg viewBox="0 0 48 48" class="ui-svg">
-        <rect x="9" y="7" width="30" height="34" rx="6" fill="#06D6A0" stroke="#047857" stroke-width="2.5"/>
-        <path d="M15 7v34" stroke="#047857" stroke-width="2.5"/>
-        <rect x="20" y="14" width="13" height="6" rx="2.5" fill="#FFFFFF"/>
-        <polygon points="26.5,24 31,32 22,32" fill="#FFD166"/>
-      </svg>`,
-
-    // ---- 17 Illustrated Lesson Category Icons ----
-    apple: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <path d="M32 16c0-5 3-9 8-10" fill="none" stroke="#8D5524" stroke-width="4" stroke-linecap="round"/>
-        <ellipse cx="40" cy="13" rx="7" ry="4" transform="rotate(-22 40 13)" fill="#2EC4B6" stroke="#0F766E" stroke-width="2"/>
-        <path d="M32 18c-8-4-19 2-19 15 0 12 8 23 16 23 2.5 0 3-1.5 3-1.5s.5 1.5 3 1.5c8 0 16-11 16-23 0-13-11-19-19-15z"
-              fill="#FF595E" stroke="#C92A2A" stroke-width="2.5"/>
-        <ellipse cx="22" cy="29" rx="3.5" ry="7" transform="rotate(-18 22 29)" fill="#FFFFFF" opacity="0.45"/>
-      </svg>`,
-
-    seesaw: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <polygon points="32,34 44,54 20,54" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.5" stroke-linejoin="round"/>
-        <rect x="8" y="29" width="48" height="8" rx="4" transform="rotate(-10 32 33)" fill="#FFD166" stroke="#D97706" stroke-width="2.5"/>
-        <circle cx="16" cy="24" r="7" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.2"/>
-        <circle cx="48" cy="18" r="6" fill="#06D6A0" stroke="#047857" stroke-width="2.2"/>
-      </svg>`,
-
-    compass: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <circle cx="32" cy="32" r="24" fill="#FFFBEB" stroke="#F59E0B" stroke-width="4"/>
-        <polygon points="32,12 38,32 26,32" fill="#FF595E"/>
-        <polygon points="32,52 38,32 26,32" fill="#4CC9F0"/>
-        <circle cx="32" cy="32" r="4.5" fill="#2C2A4A"/>
-      </svg>`,
-
-    bond: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <line x1="32" y1="20" x2="17" y2="44" stroke="#E0A82E" stroke-width="4.5" stroke-linecap="round"/>
-        <line x1="32" y1="20" x2="47" y2="44" stroke="#4CC9F0" stroke-width="4.5" stroke-linecap="round"/>
-        <circle cx="32" cy="17" r="10" fill="#FFD166" stroke="#D97706" stroke-width="2.5"/>
-        <circle cx="17" cy="46" r="9.5" fill="#FF758F" stroke="#C9184A" stroke-width="2.5"/>
-        <circle cx="47" cy="46" r="9.5" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.5"/>
-      </svg>`,
-
-    plus: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <rect x="24" y="10" width="16" height="44" rx="7" fill="#06D6A0" stroke="#047857" stroke-width="2.6"/>
-        <rect x="10" y="24" width="44" height="16" rx="7" fill="#06D6A0" stroke="#047857" stroke-width="2.6"/>
-        <rect x="26" y="13" width="12" height="38" rx="5" fill="#2EE6B6"/>
-        <rect x="13" y="26" width="38" height="12" rx="5" fill="#2EE6B6"/>
-      </svg>`,
-
-    minus: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <rect x="10" y="24" width="44" height="16" rx="8" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.6"/>
-        <rect x="14" y="27" width="36" height="5" rx="2.5" fill="#FFA8A8" opacity="0.65"/>
-      </svg>`,
-
-    chain: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <rect x="6" y="22" width="18" height="20" rx="6" fill="#FF9F43" stroke="#C97218" stroke-width="2.4"/>
-        <rect x="23" y="18" width="18" height="24" rx="6" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.4"/>
-        <rect x="40" y="22" width="18" height="20" rx="6" fill="#06D6A0" stroke="#047857" stroke-width="2.4"/>
-        <circle cx="15" cy="46" r="4" fill="#2C2A4A"/>
-        <circle cx="32" cy="46" r="4" fill="#2C2A4A"/>
-        <circle cx="49" cy="46" r="4" fill="#2C2A4A"/>
-      </svg>`,
-
-    cube3d: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <polygon points="32,8 54,20 32,32 10,20" fill="#A5D8FF" stroke="#1971C2" stroke-width="2.4" stroke-linejoin="round"/>
-        <polygon points="10,20 32,32 32,56 10,44" fill="#4CC9F0" stroke="#1971C2" stroke-width="2.4" stroke-linejoin="round"/>
-        <polygon points="54,20 32,32 32,56 54,44" fill="#339AF0" stroke="#1971C2" stroke-width="2.4" stroke-linejoin="round"/>
-      </svg>`,
-
-    clock: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <circle cx="32" cy="34" r="22" fill="#FFD166" stroke="#D97706" stroke-width="3"/>
-        <circle cx="32" cy="34" r="17" fill="#FFFFFF"/>
-        <line x1="32" y1="34" x2="32" y2="21" stroke="#4CC9F0" stroke-width="3.6" stroke-linecap="round"/>
-        <line x1="32" y1="34" x2="42" y2="34" stroke="#FF595E" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="32" cy="34" r="3" fill="#2C2A4A"/>
-        <circle cx="16" cy="14" r="5" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2"/>
-        <circle cx="48" cy="14" r="5" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2"/>
-      </svg>`,
-
-    shapes2d: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <rect x="10" y="28" width="24" height="24" rx="5" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.4"/>
-        <circle cx="42" cy="24" r="13" fill="#FFD166" stroke="#D97706" stroke-width="2.4"/>
-        <polygon points="34,26 54,54 16,54" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.4" stroke-linejoin="round" opacity="0.92"/>
-      </svg>`,
-
-    puzzle: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <polygon points="32,8 52,26 12,26" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.4" stroke-linejoin="round"/>
-        <rect x="16" y="26" width="32" height="28" rx="4" fill="#FFF3B0" stroke="#D97706" stroke-width="2.4"/>
-        <rect x="26" y="37" width="12" height="17" rx="3" fill="#9B72FF" stroke="#6D28D9" stroke-width="2"/>
-        <circle cx="32" cy="20" r="3.5" fill="#FFE66D"/>
-      </svg>`,
-
-    story: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <path d="M8 16c9-3 17-1 24 4 7-5 15-7 24-4v32c-9-3-17-1-24 4-7-5-15-7-24-4V16z"
-              fill="#FFFDF5" stroke="#7B61FF" stroke-width="2.8" stroke-linejoin="round"/>
-        <line x1="32" y1="20" x2="32" y2="52" stroke="#7B61FF" stroke-width="2.6"/>
-        <path d="M15 26h10M15 34h10M39 26h10M39 34h10" stroke="#A78BFA" stroke-width="3" stroke-linecap="round"/>
-      </svg>`,
-
-    sort: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <rect x="10" y="34" width="12" height="20" rx="4" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.2"/>
-        <rect x="26" y="20" width="12" height="34" rx="4" fill="#FFD166" stroke="#D97706" stroke-width="2.2"/>
-        <rect x="42" y="12" width="12" height="42" rx="4" fill="#06D6A0" stroke="#047857" stroke-width="2.2"/>
-      </svg>`,
-
-    bundles: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <rect x="16" y="10" width="32" height="44" rx="8" fill="#FF9F43" stroke="#C97218" stroke-width="2.6"/>
-        <line x1="24" y1="10" x2="24" y2="54" stroke="#FFD166" stroke-width="3"/>
-        <line x1="32" y1="10" x2="32" y2="54" stroke="#FFD166" stroke-width="3"/>
-        <line x1="40" y1="10" x2="40" y2="54" stroke="#FFD166" stroke-width="3"/>
-        <rect x="14" y="25" width="36" height="14" rx="7" fill="#FF595E" stroke="#FFFFFF" stroke-width="2"/>
-        <text x="32" y="36" text-anchor="middle" font-size="11" font-weight="900" fill="#FFFFFF">10</text>
-      </svg>`,
-
-    money: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <rect x="8" y="16" width="42" height="26" rx="6" fill="#2EC4B6" stroke="#0F766E" stroke-width="2.5"/>
-        <circle cx="29" cy="29" r="7" fill="#CCFBF1"/>
-        <circle cx="44" cy="40" r="13" fill="#FFD166" stroke="#D97706" stroke-width="2.6"/>
-        <text x="44" y="45" text-anchor="middle" font-size="14" font-weight="900" fill="#92400E">¥</text>
-      </svg>`,
-
-    parens: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <rect x="8" y="12" width="48" height="40" rx="14" fill="#FFF0F6" stroke="#FF758F" stroke-width="3"/>
-        <text x="32" y="41" text-anchor="middle" font-size="26" font-weight="900" fill="#E03165">( + )</text>
-      </svg>`,
-
-    pattern: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <circle cx="16" cy="22" r="9" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.2"/>
-        <rect x="27" y="13" width="18" height="18" rx="4" fill="#FFD166" stroke="#D97706" stroke-width="2.2"/>
-        <polygon points="36,36 46,54 26,54" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.2" stroke-linejoin="round"/>
-        <circle cx="16" cy="45" r="9" fill="#06D6A0" stroke="#047857" stroke-width="2.2"/>
-      </svg>`,
-
-    trophy: `
-      <svg viewBox="0 0 64 64" class="lesson-svg">
-        <path d="M18 14h28v14c0 9-6 15-14 15s-14-6-14-15V14z" fill="#FFD166" stroke="#D97706" stroke-width="2.6"/>
-        <path d="M18 18h-7c0 9 4 13 9 13M46 18h7c0 9-4 13-9 13" fill="none" stroke="#D97706" stroke-width="3.2" stroke-linecap="round"/>
-        <rect x="27" y="43" width="10" height="8" fill="#F59E0B"/>
-        <rect x="19" y="50" width="26" height="6" rx="3" fill="#D97706"/>
-        <path d="M32 20l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#FFFBEB"/>
-      </svg>`
+  // ---------------- HUD & UI SVGs ----------------
+  const UI = {
+    star: `<svg viewBox="0 0 48 48" class="ui-svg"><defs><linearGradient id="gStar" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#FFF07C"/><stop offset="55%" stop-color="#FFD166"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient></defs><path d="M24 4.5l5.6 11.4 12.6 1.8-9.1 8.9 2.2 12.5L24 33.2 12.7 39.1l2.2-12.5-9.1-8.9 12.6-1.8z" fill="url(#gStar)" stroke="#D97706" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 9.5l3.6 7.4 7.8 1.1-5.6 5.5" fill="none" stroke="#FFFBEB" stroke-width="2" stroke-linecap="round" opacity="0.75"/></svg>`,
+    starEmpty: `<svg viewBox="0 0 48 48" class="ui-svg"><path d="M24 5.5l5.4 11 12.1 1.7-8.8 8.6 2.1 12L24 33.1 13.2 38.8l2.1-12-8.8-8.6 12.1-1.7z" fill="#E2E8F0" stroke="#CBD5E1" stroke-width="2.4" stroke-linejoin="round"/></svg>`,
+    flame: `<svg viewBox="0 0 48 48" class="ui-svg"><defs><linearGradient id="gFlame" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#FFE066"/><stop offset="45%" stop-color="#FF8C42"/><stop offset="100%" stop-color="#EF476F"/></linearGradient></defs><path d="M25 5c2 8 11 11 11 22a12 12 0 0 1-24 0c0-6 4-11 7-14 0 4 2 6 4 6-1-5 0-10 2-14z" fill="url(#gFlame)" stroke="#D93B5C" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 22c3 3 5 6 5 10a5 5 0 0 1-10 0c0-3 2-7 5-10z" fill="#FFF3B0"/></svg>`,
+    soundOn: `<svg viewBox="0 0 48 48" class="ui-svg"><path d="M10 19h8l10-9v28l-10-9h-8a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3z" fill="#FFFFFF"/><path d="M33 17a9 9 0 0 1 0 14M38 12a16 16 0 0 1 0 24" fill="none" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/></svg>`,
+    soundOff: `<svg viewBox="0 0 48 48" class="ui-svg"><path d="M10 19h8l10-9v28l-10-9h-8a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3z" fill="#FFFFFF" opacity="0.85"/><path d="M33 18l10 12M43 18L33 30" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/></svg>`,
+    speakerBlue: `<svg viewBox="0 0 48 48" class="ui-svg"><path d="M9 19h8l10-9v28l-10-9H9a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3z" fill="#3A86FF"/><path d="M32 17a9 9 0 0 1 0 14M37 12a16 16 0 0 1 0 24" fill="none" stroke="#3A86FF" stroke-width="3.6" stroke-linecap="round"/></svg>`,
+    map: `<svg viewBox="0 0 48 48" class="ui-svg"><polygon points="6,12 18,8 18,38 6,42" fill="#72EFDD" stroke="#0F766E" stroke-width="2.2" stroke-linejoin="round"/><polygon points="18,8 30,13 30,42 18,38" fill="#A0F0ED" stroke="#0F766E" stroke-width="2.2" stroke-linejoin="round"/><polygon points="30,13 42,9 42,39 30,42" fill="#4CC9F0" stroke="#0F766E" stroke-width="2.2" stroke-linejoin="round"/><circle cx="24" cy="21" r="5" fill="#FF6B6B" stroke="#FFFFFF" stroke-width="2"/></svg>`,
+    shieldSave: `<svg viewBox="0 0 48 48" class="ui-svg"><path d="M24 5l16 6v12c0 10.5-6.8 17.5-16 20-9.2-2.5-16-9.5-16-20V11l16-6z" fill="#06D6A0" stroke="#047857" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 24l5.5 5.5L33 18" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    lock: `<svg viewBox="0 0 48 48" class="ui-svg"><path d="M16 21v-6a8 8 0 0 1 16 0v6" fill="none" stroke="#64748B" stroke-width="4" stroke-linecap="round"/><rect x="11" y="21" width="26" height="20" rx="6" fill="#CBD5E1" stroke="#64748B" stroke-width="2.4"/><circle cx="24" cy="30" r="3" fill="#475569"/></svg>`,
+    unlock: `<svg viewBox="0 0 48 48" class="ui-svg"><path d="M16 21v-6a8 8 0 0 1 15-3.8" fill="none" stroke="#059669" stroke-width="4" stroke-linecap="round"/><rect x="11" y="21" width="26" height="20" rx="6" fill="#34D399" stroke="#059669" stroke-width="2.4"/><circle cx="24" cy="30" r="3" fill="#FFFFFF"/></svg>`,
+    book1: `<svg viewBox="0 0 48 48" class="ui-svg"><rect x="9" y="7" width="30" height="34" rx="6" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.5"/><path d="M15 7v34" stroke="#1D6FA5" stroke-width="2.5"/><rect x="20" y="14" width="13" height="6" rx="2.5" fill="#FFFFFF"/><circle cx="26.5" cy="29" r="4" fill="#FFD166"/></svg>`,
+    book2: `<svg viewBox="0 0 48 48" class="ui-svg"><rect x="9" y="7" width="30" height="34" rx="6" fill="#06D6A0" stroke="#047857" stroke-width="2.5"/><path d="M15 7v34" stroke="#047857" stroke-width="2.5"/><rect x="20" y="14" width="13" height="6" rx="2.5" fill="#FFFFFF"/><polygon points="26.5,24 31,32 22,32" fill="#FFD166"/></svg>`,
+    trophy: `<svg viewBox="0 0 64 64" class="ui-svg"><path d="M18 14h28v14c0 9-6 15-14 15s-14-6-14-15V14z" fill="#FFD166" stroke="#D97706" stroke-width="2.6"/><path d="M18 18h-7c0 9 4 13 9 13M46 18h7c0 9-4 13-9 13" fill="none" stroke="#D97706" stroke-width="3.2" stroke-linecap="round"/><rect x="27" y="43" width="10" height="8" fill="#F59E0B"/><rect x="19" y="50" width="26" height="6" rx="3" fill="#D97706"/><path d="M32 20l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#FFFBEB"/></svg>`,
+    play: `<svg viewBox="0 0 48 48" class="ui-svg"><circle cx="24" cy="24" r="20" fill="#FF9F43" stroke="#C97218" stroke-width="2.5"/><polygon points="19,15 35,24 19,33" fill="#FFFFFF"/></svg>`,
+    bulb: `<svg viewBox="0 0 48 48" class="ui-svg"><path d="M24 6a12 12 0 0 0-7 21.8V32h14v-4.2A12 12 0 0 0 24 6z" fill="#FFE066" stroke="#D97706" stroke-width="2.4"/><rect x="18" y="33" width="12" height="5" rx="2" fill="#94A3B8"/><rect x="20" y="39" width="8" height="3" rx="1.5" fill="#64748B"/></svg>`
   };
 
-  // Map each of the 40 lessons to a cohesive icon + pastel tile theme
-  const LESSON_ICON_MAP = {
-    1:  { icon: 'apple',    bg: '#FFE8E8' },
-    2:  { icon: 'apple',    bg: '#FFE4F0' },
-    3:  { icon: 'seesaw',   bg: '#E8F7FF' },
-    4:  { icon: 'compass',  bg: '#FFF6D6' },
-    5:  { icon: 'bond',     bg: '#FFEAF2' },
-    6:  { icon: 'plus',     bg: '#E3FCF4' },
-    7:  { icon: 'minus',    bg: '#FFE8E8' },
-    8:  { icon: 'cube3d',   bg: '#E6F4FF' },
-    9:  { icon: 'bond',     bg: '#FFF3D6' },
-    10: { icon: 'plus',     bg: '#E3FCF4' },
-    11: { icon: 'minus',    bg: '#FFE8E8' },
-    12: { icon: 'chain',    bg: '#EEF4FF' },
-    13: { icon: 'chain',    bg: '#F3EDFF' },
-    14: { icon: 'bundles',  bg: '#FFF2DC' },
-    15: { icon: 'seesaw',   bg: '#E8F7FF' },
-    16: { icon: 'plus',     bg: '#E3FCF4' },
-    17: { icon: 'clock',    bg: '#FFF6D6' },
-    18: { icon: 'plus',     bg: '#E6FFF6' },
-    19: { icon: 'plus',     bg: '#EDF2FF' },
-    20: { icon: 'trophy',   bg: '#FFF3C4' },
+  // ---------------- 26 Kawaii In-Lesson Illustrated Object SVGs ----------------
+  const ART = {
+    apple: `<svg viewBox="0 0 64 64" class="art-svg"><path d="M32 16c0-5 3-9 8-10" fill="none" stroke="#8D5524" stroke-width="4" stroke-linecap="round"/><ellipse cx="40" cy="13" rx="7" ry="4" transform="rotate(-22 40 13)" fill="#2EC4B6" stroke="#0F766E" stroke-width="2"/><path d="M32 18c-8-4-19 2-19 15 0 12 8 23 16 23 2.5 0 3-1.5 3-1.5s.5 1.5 3 1.5c8 0 16-11 16-23 0-13-11-19-19-15z" fill="#FF595E" stroke="#C92A2A" stroke-width="2.4"/><ellipse cx="22" cy="29" rx="3.2" ry="6.5" transform="rotate(-18 22 29)" fill="#FFFFFF" opacity="0.45"/></svg>`,
+    strawberry: `<svg viewBox="0 0 64 64" class="art-svg"><path d="M32 56C19 52 13 36 16 24c2-7 9-10 16-10s14 3 16 10c3 12-3 28-16 32z" fill="#FF4D6D" stroke="#C9184A" stroke-width="2.4"/><path d="M22 15l5 5 5-6 5 6 5-5-4-6-6 3-6-3z" fill="#2EC4B6" stroke="#0F766E" stroke-width="1.8" stroke-linejoin="round"/><circle cx="25" cy="28" r="2" fill="#FFE66D"/><circle cx="38" cy="27" r="2" fill="#FFE66D"/><circle cx="32" cy="36" r="2" fill="#FFE66D"/><circle cx="25" cy="42" r="2" fill="#FFE66D"/><circle cx="37" cy="43" r="2" fill="#FFE66D"/></svg>`,
+    star_obj: `<svg viewBox="0 0 64 64" class="art-svg"><path d="M32 6l7.5 15.2 16.8 2.4-12.1 11.8 2.9 16.7L32 44.2 16.9 52.1l2.9-16.7L7.7 23.6l16.8-2.4z" fill="#FFD166" stroke="#D97706" stroke-width="2.6" stroke-linejoin="round"/><circle cx="26" cy="31" r="2.6" fill="#2C2A4A"/><circle cx="38" cy="31" r="2.6" fill="#2C2A4A"/><path d="M28 37q4 3.5 8 0" fill="none" stroke="#2C2A4A" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+    duck: `<svg viewBox="0 0 64 64" class="art-svg"><ellipse cx="34" cy="42" rx="18" ry="13" fill="#FFD166" stroke="#D97706" stroke-width="2.4"/><circle cx="26" cy="24" r="12" fill="#FFE066" stroke="#D97706" stroke-width="2.4"/><ellipse cx="14" cy="26" rx="6" ry="3.6" fill="#FF924C" stroke="#C97218" stroke-width="2"/><circle cx="23" cy="22" r="2.5" fill="#2C2A4A"/><path d="M30 40q8-5 14 2" fill="none" stroke="#E09F1F" stroke-width="2.8" stroke-linecap="round"/></svg>`,
+    cupcake: `<svg viewBox="0 0 64 64" class="art-svg"><polygon points="18,34 46,34 42,56 22,56" fill="#F4A261" stroke="#C97218" stroke-width="2.4" stroke-linejoin="round"/><path d="M14 34c0-9 8-16 18-16s18 7 18 16H14z" fill="#FF8FA3" stroke="#E05773" stroke-width="2.4"/><circle cx="32" cy="14" r="5" fill="#FF4D6D" stroke="#C9184A" stroke-width="2"/><circle cx="24" cy="27" r="2.2" fill="#FFF3B0"/><circle cx="36" cy="25" r="2.2" fill="#4CC9F0"/><circle cx="41" cy="30" r="2.2" fill="#06D6A0"/></svg>`,
+    butterfly: `<svg viewBox="0 0 64 64" class="art-svg"><ellipse cx="20" cy="25" rx="13" ry="11" fill="#9B72FF" stroke="#6D28D9" stroke-width="2.2"/><ellipse cx="44" cy="25" rx="13" ry="11" fill="#9B72FF" stroke="#6D28D9" stroke-width="2.2"/><ellipse cx="22" cy="41" rx="10" ry="9" fill="#FF8FA3" stroke="#E05773" stroke-width="2.2"/><ellipse cx="42" cy="41" rx="10" ry="9" fill="#FF8FA3" stroke="#E05773" stroke-width="2.2"/><rect x="29" y="18" width="6" height="30" rx="3" fill="#2C2A4A"/><circle cx="20" cy="25" r="4" fill="#FFE66D"/><circle cx="44" cy="25" r="4" fill="#FFE66D"/></svg>`,
+    rocket: `<svg viewBox="0 0 64 64" class="art-svg"><polygon points="32,6 44,24 20,24" fill="#FF595E" stroke="#C92A2A" stroke-width="2.2" stroke-linejoin="round"/><rect x="20" y="24" width="24" height="24" rx="4" fill="#FFFFFF" stroke="#4CC9F0" stroke-width="2.5"/><circle cx="32" cy="35" r="6" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2"/><polygon points="20,36 10,48 20,48" fill="#06D6A0" stroke="#047857" stroke-width="2"/><polygon points="44,36 54,48 44,48" fill="#06D6A0" stroke="#047857" stroke-width="2"/><polygon points="26,48 38,48 32,59" fill="#FF9F43"/></svg>`,
+    balloon: `<svg viewBox="0 0 64 64" class="art-svg"><path d="M32 44c0 6-3 10-2 15" fill="none" stroke="#94A3B8" stroke-width="2.4" stroke-linecap="round"/><ellipse cx="32" cy="25" rx="17" ry="19" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.5"/><ellipse cx="25" cy="19" rx="4" ry="7" transform="rotate(-18 25 19)" fill="#FFFFFF" opacity="0.5"/><polygon points="28,44 36,44 32,48" fill="#1D6FA5"/></svg>`,
+    cat: `<svg viewBox="0 0 64 64" class="art-svg"><polygon points="14,12 27,20 14,32" fill="#FF9F43" stroke="#C97218" stroke-width="2.2" stroke-linejoin="round"/><polygon points="50,12 37,20 50,32" fill="#FF9F43" stroke="#C97218" stroke-width="2.2" stroke-linejoin="round"/><circle cx="32" cy="36" r="20" fill="#FFB86C" stroke="#C97218" stroke-width="2.4"/><circle cx="25" cy="33" r="2.8" fill="#2C2A4A"/><circle cx="39" cy="33" r="2.8" fill="#2C2A4A"/><polygon points="32,37 29,41 35,41" fill="#FF6B6B"/><path d="M27 44q5 4 10 0" fill="none" stroke="#5A331C" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+    dog: `<svg viewBox="0 0 64 64" class="art-svg"><ellipse cx="14" cy="34" rx="7" ry="14" fill="#A47148" stroke="#6F4518" stroke-width="2.2"/><ellipse cx="50" cy="34" rx="7" ry="14" fill="#A47148" stroke="#6F4518" stroke-width="2.2"/><circle cx="32" cy="34" r="19" fill="#E6B88A" stroke="#8D5524" stroke-width="2.4"/><ellipse cx="32" cy="40" rx="9" ry="7" fill="#FFF3E0"/><circle cx="25" cy="30" r="2.8" fill="#2C2A4A"/><circle cx="39" cy="30" r="2.8" fill="#2C2A4A"/><ellipse cx="32" cy="37" rx="4" ry="3" fill="#5A331C"/></svg>`,
+    rabbit: `<svg viewBox="0 0 64 64" class="art-svg"><ellipse cx="24" cy="18" rx="6" ry="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.2"/><ellipse cx="24" cy="18" rx="3" ry="9" fill="#FFB3C1"/><ellipse cx="40" cy="18" rx="6" ry="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.2"/><ellipse cx="40" cy="18" rx="3" ry="9" fill="#FFB3C1"/><circle cx="32" cy="40" r="17" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.4"/><circle cx="26" cy="37" r="2.6" fill="#2C2A4A"/><circle cx="38" cy="37" r="2.6" fill="#2C2A4A"/><circle cx="32" cy="42" r="2.5" fill="#FF8FA3"/></svg>`,
+    panda: `<svg viewBox="0 0 64 64" class="art-svg"><circle cx="17" cy="18" r="8" fill="#2C2A4A"/><circle cx="47" cy="18" r="8" fill="#2C2A4A"/><circle cx="32" cy="35" r="20" fill="#FFFFFF" stroke="#2C2A4A" stroke-width="2.4"/><ellipse cx="24" cy="33" rx="5.5" ry="6.5" transform="rotate(-15 24 33)" fill="#2C2A4A"/><ellipse cx="40" cy="33" rx="5.5" ry="6.5" transform="rotate(15 40 33)" fill="#2C2A4A"/><circle cx="24" cy="32" r="2" fill="#FFFFFF"/><circle cx="40" cy="32" r="2" fill="#FFFFFF"/><ellipse cx="32" cy="40" rx="3.5" ry="2.5" fill="#2C2A4A"/></svg>`,
+    fox: `<svg viewBox="0 0 64 64" class="art-svg"><polygon points="12,12 28,22 14,34" fill="#F97316" stroke="#C2410C" stroke-width="2.2"/><polygon points="52,12 36,22 50,34" fill="#F97316" stroke="#C2410C" stroke-width="2.2"/><polygon points="12,30 52,30 32,54" fill="#FB923C" stroke="#C2410C" stroke-width="2.4" stroke-linejoin="round"/><polygon points="22,42 42,42 32,54" fill="#FFF7ED"/><circle cx="25" cy="34" r="2.6" fill="#2C2A4A"/><circle cx="39" cy="34" r="2.6" fill="#2C2A4A"/><circle cx="32" cy="49" r="3" fill="#2C2A4A"/></svg>`,
+    frog: `<svg viewBox="0 0 64 64" class="art-svg"><circle cx="20" cy="22" r="9" fill="#4ADE80" stroke="#15803D" stroke-width="2.4"/><circle cx="44" cy="22" r="9" fill="#4ADE80" stroke="#15803D" stroke-width="2.4"/><circle cx="20" cy="22" r="4.5" fill="#FFFFFF"/><circle cx="44" cy="22" r="4.5" fill="#FFFFFF"/><circle cx="20" cy="22" r="2.2" fill="#2C2A4A"/><circle cx="44" cy="22" r="2.2" fill="#2C2A4A"/><ellipse cx="32" cy="39" rx="22" ry="15" fill="#4ADE80" stroke="#15803D" stroke-width="2.4"/><path d="M22 42q10 7 20 0" fill="none" stroke="#15803D" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+    car: `<svg viewBox="0 0 64 64" class="art-svg"><path d="M14 34l6-12h24l6 12z" fill="#72EFDD" stroke="#0F766E" stroke-width="2.2" stroke-linejoin="round"/><rect x="8" y="32" width="48" height="16" rx="7" fill="#FF595E" stroke="#C92A2A" stroke-width="2.4"/><circle cx="20" cy="48" r="6.5" fill="#2C2A4A" stroke="#CBD5E1" stroke-width="2"/><circle cx="44" cy="48" r="6.5" fill="#2C2A4A" stroke="#CBD5E1" stroke-width="2"/></svg>`,
+    bus: `<svg viewBox="0 0 64 64" class="art-svg"><rect x="8" y="16" width="48" height="32" rx="7" fill="#FFD166" stroke="#D97706" stroke-width="2.5"/><rect x="14" y="22" width="10" height="10" rx="2" fill="#E0F2FE"/><rect x="27" y="22" width="10" height="10" rx="2" fill="#E0F2FE"/><rect x="40" y="22" width="10" height="10" rx="2" fill="#E0F2FE"/><circle cx="20" cy="48" r="6" fill="#2C2A4A" stroke="#CBD5E1" stroke-width="2"/><circle cx="44" cy="48" r="6" fill="#2C2A4A" stroke="#CBD5E1" stroke-width="2"/></svg>`,
+    airplane: `<svg viewBox="0 0 64 64" class="art-svg"><path d="M10 34l44-16-14 36-8-14-14 4z" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.5" stroke-linejoin="round"/><line x1="54" y1="18" x2="26" y2="38" stroke="#FFFFFF" stroke-width="2.5"/></svg>`,
+    banana: `<svg viewBox="0 0 64 64" class="art-svg"><path d="M16 46c16 6 34-8 36-30-6 12-18 22-36 22-3 0-4 6 0 8z" fill="#FFE066" stroke="#D97706" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
+    grape: `<svg viewBox="0 0 64 64" class="art-svg"><path d="M32 10v8" stroke="#0F766E" stroke-width="3.5" stroke-linecap="round"/><circle cx="24" cy="24" r="8" fill="#9B5DE5" stroke="#6D28D9" stroke-width="2"/><circle cx="40" cy="24" r="8" fill="#9B5DE5" stroke="#6D28D9" stroke-width="2"/><circle cx="32" cy="28" r="8" fill="#A78BFA" stroke="#6D28D9" stroke-width="2"/><circle cx="26" cy="38" r="8" fill="#9B5DE5" stroke="#6D28D9" stroke-width="2"/><circle cx="38" cy="38" r="8" fill="#9B5DE5" stroke="#6D28D9" stroke-width="2"/><circle cx="32" cy="48" r="8" fill="#8B5CF6" stroke="#6D28D9" stroke-width="2"/></svg>`,
+    teddy: `<svg viewBox="0 0 64 64" class="art-svg"><circle cx="18" cy="18" r="8" fill="#C97A40" stroke="#8D5524" stroke-width="2.2"/><circle cx="46" cy="18" r="8" fill="#C97A40" stroke="#8D5524" stroke-width="2.2"/><circle cx="32" cy="35" r="20" fill="#E89A58" stroke="#8D5524" stroke-width="2.4"/><ellipse cx="32" cy="41" rx="9" ry="7" fill="#FFF3E0"/><circle cx="25" cy="31" r="2.6" fill="#2C2A4A"/><circle cx="39" cy="31" r="2.6" fill="#2C2A4A"/><circle cx="32" cy="38" r="3" fill="#5A331C"/></svg>`,
+    icecream: `<svg viewBox="0 0 64 64" class="art-svg"><polygon points="22,34 42,34 32,58" fill="#F4A261" stroke="#C97218" stroke-width="2.4" stroke-linejoin="round"/><circle cx="25" cy="27" r="10" fill="#FF8FA3" stroke="#E05773" stroke-width="2.2"/><circle cx="39" cy="27" r="10" fill="#72EFDD" stroke="#0F766E" stroke-width="2.2"/><circle cx="32" cy="18" r="10" fill="#FFF3B0" stroke="#D97706" stroke-width="2.2"/></svg>`,
+    pencil: `<svg viewBox="0 0 64 64" class="art-svg"><g transform="rotate(-45 32 32)"><rect x="24" y="10" width="16" height="34" rx="2" fill="#FFD166" stroke="#D97706" stroke-width="2.4"/><rect x="24" y="8" width="16" height="8" rx="3" fill="#FF8FA3" stroke="#E05773" stroke-width="2.2"/><polygon points="24,44 40,44 32,58" fill="#FFF3E0" stroke="#D97706" stroke-width="2.2"/><polygon points="29,52 35,52 32,58" fill="#2C2A4A"/></g></svg>`,
+    book_item: `<svg viewBox="0 0 64 64" class="art-svg"><rect x="14" y="10" width="36" height="44" rx="6" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.6"/><line x1="22" y1="10" x2="22" y2="54" stroke="#1D6FA5" stroke-width="2.6"/><rect x="28" y="18" width="16" height="8" rx="3" fill="#FFFFFF"/><circle cx="36" cy="38" r="5" fill="#FFD166"/></svg>`,
+    soccer: `<svg viewBox="0 0 64 64" class="art-svg"><circle cx="32" cy="32" r="23" fill="#FFFFFF" stroke="#2C2A4A" stroke-width="2.6"/><polygon points="32,21 41,28 38,39 26,39 23,28" fill="#2C2A4A"/><path d="M32 21V9M41 28l12-4M38 39l8 10M26 39l-8 10M23 28L11 24" stroke="#2C2A4A" stroke-width="2.2"/></svg>`,
+    lollipop: `<svg viewBox="0 0 64 64" class="art-svg"><line x1="32" y1="38" x2="32" y2="58" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="24" r="16" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.4"/><path d="M32 14a10 10 0 1 1-10 10 6 6 0 1 1 6 6" fill="none" stroke="#FFFBEB" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+    juice: `<svg viewBox="0 0 64 64" class="art-svg"><path d="M38 18V8h8" fill="none" stroke="#FF595E" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="18" y="18" width="28" height="38" rx="6" fill="#FF9F43" stroke="#C97218" stroke-width="2.5"/><circle cx="32" cy="37" r="8" fill="#FFE066"/></svg>`,
+    crayons: `<svg viewBox="0 0 64 64" class="art-svg"><rect x="14" y="20" width="10" height="34" rx="3" fill="#FF595E" stroke="#C92A2A" stroke-width="2"/><polygon points="14,20 24,20 19,10" fill="#FF595E"/><rect x="27" y="16" width="10" height="38" rx="3" fill="#FFD166" stroke="#D97706" stroke-width="2"/><polygon points="27,16 37,16 32,6" fill="#FFD166"/><rect x="40" y="22" width="10" height="32" rx="3" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2"/><polygon points="40,22 50,22 45,12" fill="#4CC9F0"/></svg>`
+  };
 
-    21: { icon: 'shapes2d', bg: '#EBF5FF' },
-    22: { icon: 'shapes2d', bg: '#F3EDFF' },
-    23: { icon: 'puzzle',   bg: '#FFF4E0' },
-    24: { icon: 'minus',    bg: '#FFE8E8' },
-    25: { icon: 'minus',    bg: '#FFEAF2' },
-    26: { icon: 'minus',    bg: '#FFF0E5' },
-    27: { icon: 'story',    bg: '#F2EEFF' },
-    28: { icon: 'sort',     bg: '#E8FFF5' },
-    29: { icon: 'sort',     bg: '#EBF7FF' },
-    30: { icon: 'bundles',  bg: '#FFF2DC' },
-    31: { icon: 'bundles',  bg: '#FFF5E0' },
-    32: { icon: 'seesaw',   bg: '#E8F7FF' },
-    33: { icon: 'plus',     bg: '#E3FCF4' },
-    34: { icon: 'money',    bg: '#E6FFF8' },
-    35: { icon: 'money',    bg: '#FFF5DB' },
-    36: { icon: 'money',    bg: '#FFEFF2' },
-    37: { icon: 'parens',   bg: '#FFF0F6' },
-    38: { icon: 'chain',    bg: '#EEF4FF' },
-    39: { icon: 'pattern',  bg: '#F3EDFF' },
-    40: { icon: 'trophy',   bg: '#FFF0B8' }
+  // ---------------- 40 COMPLETELY UNIQUE Lesson Card Icons ----------------
+  const LESSON_SVGS = {
+    1:  { bg: '#FFE8E8', svg: ART.apple },
+    2:  { bg: '#FFE4F0', svg: ART.strawberry },
+    3:  { bg: '#E8F7FF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><polygon points="32,34 44,54 20,54" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.5" stroke-linejoin="round"/><rect x="8" y="29" width="48" height="8" rx="4" transform="rotate(-10 32 33)" fill="#FFD166" stroke="#D97706" stroke-width="2.5"/><circle cx="16" cy="24" r="7" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.2"/><circle cx="48" cy="18" r="6" fill="#06D6A0" stroke="#047857" stroke-width="2.2"/></svg>` },
+    4:  { bg: '#FFF6D6', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><circle cx="32" cy="32" r="24" fill="#FFFBEB" stroke="#F59E0B" stroke-width="4"/><polygon points="32,12 38,32 26,32" fill="#FF595E"/><polygon points="32,52 38,32 26,32" fill="#4CC9F0"/><circle cx="32" cy="32" r="4.5" fill="#2C2A4A"/></svg>` },
+    5:  { bg: '#FFEAF2', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M22 42C24 26 32 16 32 14c0 2 8 12 10 28" fill="none" stroke="#15803D" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="38" cy="14" rx="7" ry="4" transform="rotate(-15 38 14)" fill="#4ADE80" stroke="#15803D" stroke-width="2"/><circle cx="20" cy="44" r="11" fill="#FF4D6D" stroke="#C9184A" stroke-width="2.4"/><circle cx="44" cy="44" r="11" fill="#FF4D6D" stroke="#C9184A" stroke-width="2.4"/></svg>` },
+    6:  { bg: '#E6FFF4', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M32 54V28" stroke="#15803D" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="22" cy="28" rx="11" ry="7" transform="rotate(-25 22 28)" fill="#4ADE80" stroke="#15803D" stroke-width="2.2"/><ellipse cx="42" cy="24" rx="11" ry="7" transform="rotate(22 42 24)" fill="#2EC4B6" stroke="#0F766E" stroke-width="2.2"/><circle cx="32" cy="14" r="6" fill="#FFD166" stroke="#D97706" stroke-width="2"/></svg>` },
+    7:  { bg: '#FFF0E5', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><circle cx="32" cy="32" r="22" fill="#FFD166" stroke="#D97706" stroke-width="3"/><circle cx="32" cy="32" r="9" fill="#FFF0E5" stroke="#D97706" stroke-width="2.5"/><path d="M18 22q6-6 14-6" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/></svg>` },
+    8:  { bg: '#E6F4FF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><polygon points="32,8 54,20 32,32 10,20" fill="#A5D8FF" stroke="#1971C2" stroke-width="2.4" stroke-linejoin="round"/><polygon points="10,20 32,32 32,56 10,44" fill="#4CC9F0" stroke="#1971C2" stroke-width="2.4" stroke-linejoin="round"/><polygon points="54,20 32,32 32,56 54,44" fill="#339AF0" stroke="#1971C2" stroke-width="2.4" stroke-linejoin="round"/></svg>` },
+    9:  { bg: '#FFF3D6', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><line x1="32" y1="20" x2="17" y2="44" stroke="#E0A82E" stroke-width="4.5" stroke-linecap="round"/><line x1="32" y1="20" x2="47" y2="44" stroke="#4CC9F0" stroke-width="4.5" stroke-linecap="round"/><circle cx="32" cy="17" r="10" fill="#FFD166" stroke="#D97706" stroke-width="2.5"/><circle cx="17" cy="46" r="9.5" fill="#FF758F" stroke="#C9184A" stroke-width="2.5"/><circle cx="47" cy="46" r="9.5" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.5"/></svg>` },
+    10: { bg: '#E3FCF4', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="24" y="10" width="16" height="44" rx="7" fill="#06D6A0" stroke="#047857" stroke-width="2.6"/><rect x="10" y="24" width="44" height="16" rx="7" fill="#06D6A0" stroke="#047857" stroke-width="2.6"/></svg>` },
+    11: { bg: '#FFE8E8', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="10" y="24" width="44" height="16" rx="8" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.6"/><rect x="15" y="28" width="34" height="4" rx="2" fill="#FFA8A8" opacity="0.7"/></svg>` },
+    12: { bg: '#EEF4FF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="6" y="22" width="16" height="20" rx="5" fill="#FF9F43" stroke="#C97218" stroke-width="2.2"/><rect x="24" y="18" width="16" height="24" rx="5" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.2"/><rect x="42" y="22" width="16" height="20" rx="5" fill="#06D6A0" stroke="#047857" stroke-width="2.2"/><circle cx="14" cy="46" r="4" fill="#2C2A4A"/><circle cx="32" cy="46" r="4" fill="#2C2A4A"/><circle cx="50" cy="46" r="4" fill="#2C2A4A"/></svg>` },
+    13: { bg: '#F3EDFF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M8 42 Q20 12 32 32 T56 22" fill="none" stroke="#9B72FF" stroke-width="5.5" stroke-linecap="round"/><circle cx="18" cy="24" r="6" fill="#06D6A0" stroke="#047857" stroke-width="2"/><circle cx="46" cy="26" r="6" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2"/></svg>` },
+    14: { bg: '#FFF2DC', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="10" y="12" width="24" height="40" rx="7" fill="#FF9F43" stroke="#C97218" stroke-width="2.4"/><rect x="8" y="26" width="28" height="12" rx="6" fill="#FF595E"/><text x="22" y="35" text-anchor="middle" font-size="10" font-weight="900" fill="#fff">10</text><rect x="41" y="16" width="7" height="34" rx="3.5" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2"/><rect x="51" y="16" width="7" height="34" rx="3.5" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2"/></svg>` },
+    15: { bg: '#E6FFF0', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M12 14 L52 32 L12 50 L22 32 Z" fill="#2EC4B6" stroke="#0F766E" stroke-width="2.6" stroke-linejoin="round"/><circle cx="24" cy="21" r="4" fill="#FFFFFF"/><circle cx="25" cy="21" r="2" fill="#2C2A4A"/><polygon points="28,25 32,29 36,26" fill="#FFFFFF"/><polygon points="28,39 32,35 36,38" fill="#FFFFFF"/></svg>` },
+    16: { bg: '#EBF5FF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="8" y="16" width="48" height="32" rx="8" fill="#FFFFFF" stroke="#3A86FF" stroke-width="2.8"/><circle cx="19" cy="26" r="4.5" fill="#FF595E"/><circle cx="32" cy="26" r="4.5" fill="#FF595E"/><circle cx="45" cy="26" r="4.5" fill="#FF595E"/><circle cx="19" cy="38" r="4.5" fill="#4CC9F0"/><circle cx="32" cy="38" r="4.5" fill="#4CC9F0"/></svg>` },
+    17: { bg: '#FFF6D6', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><circle cx="32" cy="34" r="22" fill="#FFD166" stroke="#D97706" stroke-width="3"/><circle cx="32" cy="34" r="17" fill="#FFFFFF"/><line x1="32" y1="34" x2="32" y2="21" stroke="#4CC9F0" stroke-width="3.6" stroke-linecap="round"/><line x1="32" y1="34" x2="42" y2="34" stroke="#FF595E" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="34" r="3" fill="#2C2A4A"/><circle cx="16" cy="14" r="5" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2"/><circle cx="48" cy="14" r="5" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2"/></svg>` },
+    18: { bg: '#F3EAFF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><line x1="12" y1="52" x2="40" y2="24" stroke="#7B61FF" stroke-width="6" stroke-linecap="round"/><path d="M42 10l3.5 7.5 8 1-5.8 5.6 1.4 8-7.1-3.8-7.1 3.8 1.4-8-5.8-5.6 8-1z" fill="#FFD166" stroke="#D97706" stroke-width="2.2" stroke-linejoin="round"/></svg>` },
+    19: { bg: '#FFF4E0', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M12 46 Q24 28 46 18" fill="none" stroke="#FF9F43" stroke-width="6" stroke-linecap="round"/><path d="M16 54 Q28 40 44 30" fill="none" stroke="#4CC9F0" stroke-width="4.5" stroke-linecap="round"/><path d="M46 10l3 6.5 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5-5 7-1z" fill="#FF595E" stroke="#C92A2A" stroke-width="2"/></svg>` },
+    20: { bg: '#FFF3C4', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><polygon points="22,8 32,26 42,8" fill="#FF595E" stroke="#C92A2A" stroke-width="2.2"/><circle cx="32" cy="38" r="18" fill="#FFD166" stroke="#D97706" stroke-width="3"/><path d="M32 28l2.8 5.6 6.2.9-4.5 4.4 1 6.1-5.5-2.9-5.5 2.9 1-6.1-4.5-4.4 6.2-.9z" fill="#FFFBEB"/></svg>` },
+
+    21: { bg: '#EBF5FF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="10" y="28" width="24" height="24" rx="5" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.4"/><circle cx="42" cy="24" r="13" fill="#FFD166" stroke="#D97706" stroke-width="2.4"/><polygon points="34,26 54,54 16,54" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.4" stroke-linejoin="round" opacity="0.92"/></svg>` },
+    22: { bg: '#F3EDFF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M32 10C18 10 8 20 8 33c0 12 10 21 22 21 5 0 8-3 8-7 0-3-2-5-2-7 0-3 3-5 6-5h5c5 0 9-4 9-9 0-9-11-16-24-16z" fill="#FFF3B0" stroke="#D97706" stroke-width="2.5"/><circle cx="21" cy="28" r="4.5" fill="#FF595E"/><circle cx="31" cy="20" r="4.5" fill="#4CC9F0"/><circle cx="43" cy="22" r="4.5" fill="#06D6A0"/><circle cx="23" cy="40" r="4.5" fill="#9B72FF"/></svg>` },
+    23: { bg: '#FFF4E0', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><polygon points="32,8 52,26 12,26" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.4" stroke-linejoin="round"/><rect x="16" y="26" width="32" height="28" rx="4" fill="#FFF3B0" stroke="#D97706" stroke-width="2.4"/><rect x="26" y="37" width="12" height="17" rx="3" fill="#9B72FF" stroke="#6D28D9" stroke-width="2"/><circle cx="32" cy="20" r="3.5" fill="#FFE66D"/></svg>` },
+    24: { bg: '#FFE8EE', svg: ART.balloon },
+    25: { bg: '#E6F9FF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><polygon points="32,8 52,28 32,48 12,28" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.5" stroke-linejoin="round"/><polygon points="32,8 52,28 32,28" fill="#FFD166"/><polygon points="12,28 32,28 32,48" fill="#4CC9F0"/><path d="M32 48q4 6 0 11" fill="none" stroke="#9B72FF" stroke-width="3" stroke-linecap="round"/></svg>` },
+    26: { bg: '#EEF4FF', svg: ART.rocket },
+    27: { bg: '#F2EEFF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M8 16c9-3 17-1 24 4 7-5 15-7 24-4v32c-9-3-17-1-24 4-7-5-15-7-24-4V16z" fill="#FFFDF5" stroke="#7B61FF" stroke-width="2.8" stroke-linejoin="round"/><line x1="32" y1="20" x2="32" y2="52" stroke="#7B61FF" stroke-width="2.6"/><path d="M15 26h10M15 34h10M39 26h10M39 34h10" stroke="#A78BFA" stroke-width="3" stroke-linecap="round"/></svg>` },
+    28: { bg: '#E8FFF5', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M18 28c0-10 6-16 14-16s14 6 14 16" fill="none" stroke="#C97218" stroke-width="4"/><polygon points="10,28 54,28 48,54 16,54" fill="#F4A261" stroke="#C97218" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="25" r="6" fill="#FF595E"/><circle cx="38" cy="24" r="6" fill="#4ADE80"/></svg>` },
+    29: { bg: '#EBF7FF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="10" y="34" width="12" height="20" rx="4" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.2"/><rect x="26" y="20" width="12" height="34" rx="4" fill="#FFD166" stroke="#D97706" stroke-width="2.2"/><rect x="42" y="12" width="12" height="42" rx="4" fill="#06D6A0" stroke="#047857" stroke-width="2.2"/></svg>` },
+    30: { bg: '#FFF2DC', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="6" y="14" width="52" height="36" rx="12" fill="#FF9F43" stroke="#C97218" stroke-width="2.8"/><text x="32" y="40" text-anchor="middle" font-size="22" font-weight="900" fill="#FFFFFF">100</text></svg>` },
+    31: { bg: '#FFF5E0', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="10" y="12" width="44" height="40" rx="8" fill="#FFFDF5" stroke="#8D5524" stroke-width="3"/><line x1="12" y1="26" x2="52" y2="26" stroke="#8D5524" stroke-width="2.5"/><line x1="12" y1="39" x2="52" y2="39" stroke="#8D5524" stroke-width="2.5"/><circle cx="22" cy="26" r="5" fill="#FF595E"/><circle cx="34" cy="26" r="5" fill="#FF595E"/><circle cx="26" cy="39" r="5" fill="#4CC9F0"/><circle cx="38" cy="39" r="5" fill="#4CC9F0"/></svg>` },
+    32: { bg: '#E8F7FF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="24" y="6" width="16" height="16" rx="4" fill="#A5D8FF" stroke="#1D6FA5" stroke-width="2"/><rect x="24" y="24" width="16" height="16" rx="4" fill="#FFD166" stroke="#D97706" stroke-width="2.2"/><rect x="24" y="42" width="16" height="16" rx="4" fill="#A5D8FF" stroke="#1D6FA5" stroke-width="2"/><rect x="6" y="24" width="16" height="16" rx="4" fill="#72EFDD" stroke="#0F766E" stroke-width="2"/><rect x="42" y="24" width="16" height="16" rx="4" fill="#72EFDD" stroke="#0F766E" stroke-width="2"/></svg>` },
+    33: { bg: '#E3FCF4', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="8" y="26" width="22" height="24" rx="6" fill="#06D6A0" stroke="#047857" stroke-width="2.4"/><rect x="34" y="14" width="22" height="36" rx="6" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.4"/><text x="19" y="43" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">10</text><text x="45" y="37" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">20</text></svg>` },
+    34: { bg: '#FFEAF2', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><ellipse cx="32" cy="36" rx="21" ry="16" fill="#FF8FA3" stroke="#C9184A" stroke-width="2.4"/><circle cx="48" cy="36" r="6" fill="#FFB3C1" stroke="#C9184A" stroke-width="2"/><circle cx="32" cy="14" r="8" fill="#FFD166" stroke="#D97706" stroke-width="2.2"/><text x="32" y="18" text-anchor="middle" font-size="10" font-weight="900" fill="#92400E">¥</text><circle cx="40" cy="32" r="2.5" fill="#2C2A4A"/></svg>` },
+    35: { bg: '#FFF5DB', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="12" y="26" width="40" height="28" rx="4" fill="#FFFDF5" stroke="#D97706" stroke-width="2.5"/><path d="M8 26l6-14h36l6 14z" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.4" stroke-linejoin="round"/><rect x="24" y="36" width="16" height="18" rx="3" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2"/></svg>` },
+    36: { bg: '#E6FFF8', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="8" y="16" width="42" height="26" rx="6" fill="#2EC4B6" stroke="#0F766E" stroke-width="2.5"/><circle cx="29" cy="29" r="7" fill="#CCFBF1"/><circle cx="44" cy="40" r="13" fill="#FFD166" stroke="#D97706" stroke-width="2.6"/><text x="44" y="45" text-anchor="middle" font-size="14" font-weight="900" fill="#92400E">¥</text></svg>` },
+    37: { bg: '#FFF0F6', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><rect x="8" y="12" width="48" height="40" rx="14" fill="#FFF0F6" stroke="#FF758F" stroke-width="3"/><text x="32" y="41" text-anchor="middle" font-size="24" font-weight="900" fill="#E03165">( + )</text></svg>` },
+    38: { bg: '#FFF8D6', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><polygon points="36,6 14,36 30,36 26,58 50,28 34,28" fill="#FFD166" stroke="#D97706" stroke-width="2.6" stroke-linejoin="round"/></svg>` },
+    39: { bg: '#F3EDFF', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><circle cx="16" cy="22" r="9" fill="#FF6B6B" stroke="#C92A2A" stroke-width="2.2"/><rect x="27" y="13" width="18" height="18" rx="4" fill="#FFD166" stroke="#D97706" stroke-width="2.2"/><polygon points="36,36 46,54 26,54" fill="#4CC9F0" stroke="#1D6FA5" stroke-width="2.2" stroke-linejoin="round"/><circle cx="16" cy="45" r="9" fill="#06D6A0" stroke="#047857" stroke-width="2.2"/></svg>` },
+    40: { bg: '#FFF0B8', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M10 46L14 18l12 12 6-16 6 16 12-12 4 28z" fill="#FFD166" stroke="#D97706" stroke-width="2.6" stroke-linejoin="round"/><rect x="10" y="46" width="44" height="8" rx="4" fill="#F59E0B" stroke="#B45309" stroke-width="2.2"/><circle cx="32" cy="36" r="4" fill="#FF595E"/><circle cx="20" cy="38" r="3" fill="#4CC9F0"/><circle cx="44" cy="38" r="3" fill="#06D6A0"/></svg>` }
   };
 
   function get(name, size = 20) {
-    const svg = SVGS[name] || SVGS.star;
+    const svg = UI[name] || UI.star;
     return `<span class="ico-wrap" style="width:${size}px;height:${size}px">${svg}</span>`;
   }
 
+  function art(key, size = 40) {
+    const svg = ART[key] || UI.star;
+    return `<span class="ico-wrap art-wrap" style="width:${size}px;height:${size}px">${svg}</span>`;
+  }
+
   function forLesson(levelId) {
-    const entry = LESSON_ICON_MAP[levelId] || { icon: 'star', bg: '#F0F7FF' };
-    return {
-      html: SVGS[entry.icon] || SVGS.star,
-      bg: entry.bg
-    };
+    const entry = LESSON_SVGS[levelId] || { svg: UI.star, bg: '#F0F7FF' };
+    return { html: entry.svg, bg: entry.bg };
   }
 
   function stars(earned, total = 3, size = 18) {
@@ -313,5 +125,5 @@ const CoCoIcons = (() => {
     return out;
   }
 
-  return { get, forLesson, stars };
+  return { get, art, forLesson, stars };
 })();
