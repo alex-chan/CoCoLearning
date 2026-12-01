@@ -2214,6 +2214,11 @@
   });
 
   // ---------- Init & IndexedDB Hydration ----------
+  const onlineKidsEl = document.getElementById('online-kids');
+  if (onlineKidsEl) {
+    onlineKidsEl.textContent = String(randInt(1, 20));
+  }
+
   updateHUD();
   renderMap();
 
