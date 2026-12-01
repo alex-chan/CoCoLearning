@@ -197,11 +197,13 @@
       return `<div class="q-dot ${cls}">${content}</div>`;
     }).join('');
 
+    const lessonIco = CoCoIcons.forLesson(level.id);
     return `
       <div class="level-topbar">
-        <div>
-          <strong>第 ${level.id} 课 · ${level.emoji} ${level.titleZh}</strong>
-          <span style="color:#4a6b82; font-size:0.86rem; font-weight:700; margin-left:6px;">${level.titleEn}</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="ico-wrap" style="width:28px;height:28px;">${lessonIco.html}</span>
+          <strong>第 ${level.id} 课 · ${level.titleZh}</strong>
+          <span style="color:#4a6b82; font-size:0.86rem; font-weight:700;">${level.titleEn}</span>
         </div>
         <div class="level-progress-dots" aria-label="闯关进度">
           ${dots}
@@ -302,12 +304,12 @@
     CoCoAudio.playFanfare();
     launchConfetti(120);
 
-    document.getElementById('lc-trophy').textContent = level.id === LEVELS.length ? '👑' : '🏆';
+    document.getElementById('lc-trophy').innerHTML = CoCoIcons.get('trophy', 74);
     document.getElementById('lc-title').textContent =
-      level.id === LEVELS.length ? '🎉 恭喜一年级全 40 课大通关！' : `🎉 第 ${level.id} 课闯关成功！`;
+      level.id === LEVELS.length ? '恭喜一年级全 40 课大通关！' : `第 ${level.id} 课闯关成功！`;
     document.getElementById('lc-en').textContent =
       `Level ${level.id} Complete! You got ${earnedStars} stars!`;
-    document.getElementById('lc-stars').textContent = '⭐'.repeat(earnedStars) + '☆'.repeat(3 - earnedStars);
+    document.getElementById('lc-stars').innerHTML = CoCoIcons.stars(earnedStars, 3, 40);
     document.getElementById('lc-score').textContent =
       `本关 5 题全部完成（一次答对 ${perfectCount} 题）`;
 
@@ -336,24 +338,27 @@
       const isCurrent = !isCleared && lv.id === state.unlockedLevel;
 
       const cardClass = isCleared ? 'cleared' : isUnlocked ? (isCurrent ? 'current' : '') : 'locked';
-      const starsStr = isUnlocked ? ('⭐'.repeat(bestStars) + '☆'.repeat(3 - bestStars)) : '🔒 未解锁';
+      const starsStr = isUnlocked
+        ? CoCoIcons.stars(bestStars, 3, 18)
+        : `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.8rem;color:#64748b;font-weight:800;">${CoCoIcons.get('lock', 15)} 未解锁</span>`;
       const pill = isCleared
         ? '<span class="level-status-pill done">已通关</span>'
         : isUnlocked
           ? '<span class="level-status-pill play">去挑战 ▶</span>'
-          : '<span class="level-status-pill lock">先过前关</span>';
+          : '<span class="level-status-pill lock">先过前课</span>';
+      const ico = CoCoIcons.forLesson(lv.id);
 
       return `
         <button class="level-card ${cardClass}" data-level="${lv.id}" ${!isUnlocked ? 'disabled' : ''}>
-          <div class="level-num-badge">
+          <div class="level-num-badge" style="background:${ico.bg}">
             <span class="level-idx-tag">第${lv.id}课</span>
-            <span>${lv.emoji}</span>
+            ${ico.html}
           </div>
           <div class="level-info">
             <div class="level-title">${lv.titleZh}</div>
             <div class="level-en">${lv.titleEn}</div>
             <div class="level-stars-row">
-              <span>${starsStr}</span>
+              ${starsStr}
               ${pill}
             </div>
           </div>
@@ -367,25 +372,27 @@
     stageEl.innerHTML = `
       <div class="map-toolbar">
         <div class="map-progress-summary">
-          <span class="progress-badge">🗺️ 闯关进度：${clearedCount} / ${LEVELS.length} 课</span>
-          <span class="progress-badge">🌟 课程星数：${totalEarnedLevelStars} / ${LEVELS.length * 3}</span>
-          <span class="progress-badge" style="background:#e6fff3;border-color:#06d6a0;color:#0b6e52;">💾 学习进度永久保存</span>
+          <span class="progress-badge">${CoCoIcons.get('map', 18)} 闯关进度：${clearedCount} / ${LEVELS.length} 课</span>
+          <span class="progress-badge">${CoCoIcons.get('star', 18)} 课程星数：${totalEarnedLevelStars} / ${LEVELS.length * 3}</span>
+          <span class="progress-badge" style="background:#e6fff3;border-color:#06d6a0;color:#0b6e52;">${CoCoIcons.get('shieldSave', 18)} 学习进度永久保存</span>
         </div>
         <button class="unlock-toggle ${state.freeUnlock ? 'active' : ''}" id="btn-free-unlock">
-          ${state.freeUnlock ? '🔓 自由选课：已开启' : '🔒 顺序闯关中（点击解锁全40课）'}
+          ${state.freeUnlock
+            ? `${CoCoIcons.get('unlock', 17)} 自由选课：已开启`
+            : `${CoCoIcons.get('lock', 17)} 顺序闯关中（点击解锁全40课）`}
         </button>
       </div>
 
       <div class="term-tabs" role="tablist">
-        <button class="term-tab-btn ${state.mapFilter === 'all' ? 'active' : ''}" data-filter="all">🗺️ 全部 40 课</button>
-        <button class="term-tab-btn ${state.mapFilter === '1' ? 'active' : ''}" data-filter="1">📘 一年级上册（第1–20课）</button>
-        <button class="term-tab-btn ${state.mapFilter === '2' ? 'active' : ''}" data-filter="2">📗 一年级下册（第21–40课）</button>
+        <button class="term-tab-btn ${state.mapFilter === 'all' ? 'active' : ''}" data-filter="all">${CoCoIcons.get('map', 18)} 全部 40 课</button>
+        <button class="term-tab-btn ${state.mapFilter === '1' ? 'active' : ''}" data-filter="1">${CoCoIcons.get('book1', 18)} 一年级上册（第1–20课）</button>
+        <button class="term-tab-btn ${state.mapFilter === '2' ? 'active' : ''}" data-filter="2">${CoCoIcons.get('book2', 18)} 一年级下册（第21–40课）</button>
       </div>
 
       ${showTerm1 ? `
         <section class="term-section">
           <div class="term-header term-1">
-            <span>📘 一年级上册 · Term 1（20 课）</span>
+            <span>${CoCoIcons.get('book1', 22)} 一年级上册 · Term 1（20 课）</span>
             <span class="term-sub">数数、分与合、位置、10以内加减与连加连减、立体图形、11–20、整点钟表、凑十法</span>
           </div>
           <div class="level-grid">${buildCards(1)}</div>
@@ -395,8 +402,8 @@
       ${showTerm2 ? `
         <section class="term-section">
           <div class="term-header term-2">
-            <span>📗 一年级下册 · Term 2（20 课）</span>
-            <span class="term-sub">平面图形与拼图、20以内退位减、应用题、分类、100以内数与加减、人民币找零、半点钟表、找规律</span>
+            <span>${CoCoIcons.get('book2', 22)} 一年级下册 · Term 2（20 课）</span>
+            <span class="term-sub">平面图形与拼图、20以内退位减、应用题、分类、100以内数与加减、人民币找零、小括号、找规律</span>
           </div>
           <div class="level-grid">${buildCards(2)}</div>
         </section>
@@ -2181,7 +2188,7 @@
 
   soundBtn.addEventListener('click', () => {
     const nowMuted = CoCoAudio.setMuted(!CoCoAudio.isMuted());
-    soundBtn.textContent = nowMuted ? '🔇' : '🔊';
+    soundBtn.innerHTML = CoCoIcons.get(nowMuted ? 'soundOff' : 'soundOn', 24);
     soundBtn.classList.toggle('muted', nowMuted);
     if (!nowMuted) CoCoAudio.playPop(4);
   });
@@ -2213,7 +2220,12 @@
     startLevel(Math.min(LEVELS.length, state.activeLevelId + 1));
   });
 
-  // ---------- Init & IndexedDB Hydration ----------
+  // ---------- Init HUD SVG Icons & IndexedDB Hydration ----------
+  document.getElementById('ico-star').innerHTML = CoCoIcons.get('star', 22);
+  document.getElementById('ico-streak').innerHTML = CoCoIcons.get('flame', 22);
+  document.getElementById('ico-back-map').innerHTML = CoCoIcons.get('map', 20);
+  soundBtn.innerHTML = CoCoIcons.get('soundOn', 24);
+
   const onlineKidsEl = document.getElementById('online-kids');
   if (onlineKidsEl) {
     onlineKidsEl.textContent = String(randInt(1, 20));

@@ -48,23 +48,21 @@
 
       <div class="hud-controls">
         <button class="stat-pill map-pill hidden" id="btn-back-map" title="返回闯关地图">
-          🗺️ <span>返回地图</span>
+          <span id="ico-back-map"></span><span>返回地图</span>
         </button>
 
         <div class="stat-pill star-pill" id="btn-stickers" role="button" tabindex="0" title="查看我的贴纸册">
-          <span class="pill-icon">⭐</span>
+          <span class="pill-icon" id="ico-star"></span>
           <span id="star-count">0</span>
           <span class="pill-label">贴纸册</span>
         </div>
 
         <div class="stat-pill streak-pill" title="连续答对次数">
-          <span class="pill-icon">🔥</span>
+          <span class="pill-icon" id="ico-streak"></span>
           <span id="streak-count">0</span>
         </div>
 
-        <button class="icon-btn" id="btn-sound" aria-label="开关声音" title="开关音效与语音">
-          🔊
-        </button>
+        <button class="icon-btn" id="btn-sound" aria-label="开关声音" title="开关音效与语音"></button>
       </div>
     </header>
 
@@ -141,6 +139,7 @@
     </div>
   </div>
 
+  <script src="icons.js"></script>
   <script src="tts-manifest.js"></script>
   <script src="storage.js"></script>
   <script src="audio.js"></script>
