@@ -2181,3 +2181,15 @@ body {
   border-radius: 22px;
   padding: 6px 14px;
 }
+
+
+/* Custom App Brand Icon */
+.brand-badge-img {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: block;
+  flex-shrink: 0;
+  filter: drop-shadow(0 4px 8px rgba(47, 128, 237, 0.28));
+  animation: gentleBob 2.8s ease-in-out infinite;
+}
