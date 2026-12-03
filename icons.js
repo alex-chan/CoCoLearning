@@ -101,19 +101,23 @@ const CoCoIcons = (() => {
     40: { bg: '#FFF0B8', svg: `<svg viewBox="0 0 64 64" class="lesson-svg"><path d="M10 46L14 18l12 12 6-16 6 16 12-12 4 28z" fill="#FFD166" stroke="#D97706" stroke-width="2.6" stroke-linejoin="round"/><rect x="10" y="46" width="44" height="8" rx="4" fill="#F59E0B" stroke="#B45309" stroke-width="2.2"/><circle cx="32" cy="36" r="4" fill="#FF595E"/><circle cx="20" cy="38" r="3" fill="#4CC9F0"/><circle cx="44" cy="38" r="3" fill="#06D6A0"/></svg>` }
   };
 
+  function withSize(svgStr, size) {
+    return svgStr.replace('<svg ', `<svg width="${size}" height="${size}" `);
+  }
+
   function get(name, size = 20) {
-    const svg = UI[name] || UI.star;
+    const svg = withSize(UI[name] || UI.star, size);
     return `<span class="ico-wrap" style="width:${size}px;height:${size}px">${svg}</span>`;
   }
 
   function art(key, size = 40) {
-    const svg = ART[key] || UI.star;
+    const svg = withSize(ART[key] || UI.star, size);
     return `<span class="ico-wrap art-wrap" style="width:${size}px;height:${size}px">${svg}</span>`;
   }
 
-  function forLesson(levelId) {
+  function forLesson(levelId, size = 38) {
     const entry = LESSON_SVGS[levelId] || { svg: UI.star, bg: '#F0F7FF' };
-    return { html: entry.svg, bg: entry.bg };
+    return { html: withSize(entry.svg, size), bg: entry.bg };
   }
 
   function stars(earned, total = 3, size = 18) {

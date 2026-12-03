@@ -2238,10 +2238,18 @@ body {
   flex-shrink: 0;
 }
 
-.ui-svg, .lesson-svg {
+.ui-svg, .lesson-svg, .art-svg {
   width: 100%;
   height: 100%;
   display: block;
+  flex-shrink: 0;
+}
+
+.level-num-badge svg {
+  width: 38px;
+  height: 38px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .icon-btn {

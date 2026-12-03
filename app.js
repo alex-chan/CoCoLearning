@@ -197,7 +197,7 @@
       return `<div class="q-dot ${cls}">${content}</div>`;
     }).join('');
 
-    const lessonIco = CoCoIcons.forLesson(level.id);
+    const lessonIco = CoCoIcons.forLesson(level.id, 28);
     return `
       <div class="level-topbar">
         <div style="display:flex;align-items:center;gap:8px;">
