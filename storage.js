@@ -9,7 +9,7 @@ const CoCoStorage = (() => {
   const PERMANENT_KEY = 'coco_learning_progress';
   const IDB_NAME = 'CoCoLearningDB';
   const IDB_STORE = 'progress';
-  const SCHEMA_VERSION = 4;
+  const SCHEMA_VERSION = 5;
 
   function defaultData() {
     return {
@@ -26,6 +26,8 @@ const CoCoStorage = (() => {
       masteredWords: {},   // { "apple": 3, "plus": 2, ... }
       lessonStats: {},     // { "1": { attempts: 1, bestAccuracy: 90, lastPlayedAt: ... } }
       mistakes: [],        // [{ key, lessonId, category, zh, en, answer, count, ts }]
+      inProgressLessons: {}, // { "1": { qIndex: 3, qResults: ["ok","ok","retry"] } }
+      solvedKeys: [],      // ["count:3:apple", "calc:4+5", "en_spell:star", ...]
       updatedAt: Date.now()
     };
   }
@@ -37,7 +39,9 @@ const CoCoStorage = (() => {
       levelStars: { ...(base.levelStars || {}) },
       masteredWords: { ...(base.masteredWords || {}) },
       lessonStats: { ...(base.lessonStats || {}) },
-      mistakes: Array.isArray(base.mistakes) ? base.mistakes : []
+      mistakes: Array.isArray(base.mistakes) ? base.mistakes : [],
+      inProgressLessons: { ...(base.inProgressLessons || {}) },
+      solvedKeys: Array.isArray(base.solvedKeys) ? base.solvedKeys : []
     };
 
     const v1Stars = Number(localStorage.getItem('coco_stars') || 0);
@@ -73,6 +77,8 @@ const CoCoStorage = (() => {
           masteredWords: { ...(parsed.masteredWords || {}) },
           lessonStats: { ...(parsed.lessonStats || {}) },
           mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
+          inProgressLessons: { ...(parsed.inProgressLessons || {}) },
+          solvedKeys: Array.isArray(parsed.solvedKeys) ? parsed.solvedKeys : [],
           schemaVersion: SCHEMA_VERSION
         };
       }
@@ -150,6 +156,9 @@ const CoCoStorage = (() => {
       ? a.mistakes
       : (b.mistakes || []);
 
+    const mergedSolved = Array.from(new Set([...(a.solvedKeys || []), ...(b.solvedKeys || [])])).slice(-600);
+    const mergedInProgress = { ...(b.inProgressLessons || {}), ...(a.inProgressLessons || {}) };
+
     return {
       schemaVersion: SCHEMA_VERSION,
       stars: Math.max(Number(a.stars || 0), Number(b.stars || 0)),
@@ -164,6 +173,8 @@ const CoCoStorage = (() => {
       masteredWords: mergedWords,
       lessonStats: mergedLessonStats,
       mistakes,
+      inProgressLessons: mergedInProgress,
+      solvedKeys: mergedSolved,
       updatedAt: Date.now()
     };
   }
@@ -183,6 +194,8 @@ const CoCoStorage = (() => {
       masteredWords: data.masteredWords || {},
       lessonStats: data.lessonStats || {},
       mistakes: (data.mistakes || []).slice(0, 30),
+      inProgressLessons: data.inProgressLessons || {},
+      solvedKeys: Array.from(new Set(data.solvedKeys || [])).slice(-600),
       updatedAt: Date.now()
     };
     try {

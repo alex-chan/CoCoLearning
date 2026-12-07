@@ -2611,3 +2611,35 @@ body {
 }
 .acc-pill.good { background: #d3f9d8; color: #2b8a3e; }
 .acc-pill.warn { background: #fff3bf; color: #b45309; }
+
+
+/* Quick Resume Banner on Map */
+.resume-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: linear-gradient(90deg, #fff6d6 0%, #e6f9ff 100%);
+  border: 3px solid #ffd166;
+  border-radius: 20px;
+  padding: 12px 18px;
+}
+
+.resume-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resume-title {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: var(--text-dark);
+}
+
+.resume-sub {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #4a6b82;
+}

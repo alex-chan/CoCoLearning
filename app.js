@@ -30,6 +30,8 @@
     masteredWords: savedProgress.masteredWords || {},
     lessonStats: savedProgress.lessonStats || {},
     mistakes: savedProgress.mistakes || [],
+    inProgressLessons: savedProgress.inProgressLessons || {},
+    solvedSet: new Set(savedProgress.solvedKeys || []),
 
     // Active level session
     activeLevelId: 1,
@@ -39,6 +41,7 @@
     currentCategory: 'math', // 'math' | 'english'
     currentWord: null,
     currentPromptSummary: '',
+    currentQuestionKey: null,
     locked: false,
     lastSpeechEN: 'Welcome to the Grade 1 Adventure Map! Tap a level to start!'
   };
@@ -75,8 +78,25 @@
       enAttempts: state.enAttempts,
       masteredWords: state.masteredWords,
       lessonStats: state.lessonStats,
-      mistakes: state.mistakes
+      mistakes: state.mistakes,
+      inProgressLessons: state.inProgressLessons,
+      solvedKeys: Array.from(state.solvedSet)
     });
+  }
+
+  // Pick a question candidate not yet in solvedSet (default-skip already-solved questions!)
+  function pickFresh(genFn, keyFn, maxTries = 12) {
+    let candidate = genFn();
+    for (let i = 0; i < maxTries; i++) {
+      const k = keyFn(candidate);
+      if (!state.solvedSet.has(k)) {
+        state.currentQuestionKey = k;
+        return candidate;
+      }
+      candidate = genFn();
+    }
+    state.currentQuestionKey = keyFn(candidate);
+    return candidate;
   }
 
   function updateHUD() {
@@ -296,6 +316,20 @@
       if (isFirstTry) state.mathCorrect += 1;
     }
 
+    // Record solved question key & mid-lesson checkpoint so solved questions are skipped after reload/upgrade
+    if (state.currentQuestionKey) {
+      state.solvedSet.add(state.currentQuestionKey);
+    }
+    const nextIdx = state.qIndex + 1;
+    if (nextIdx < QUESTIONS_PER_LEVEL) {
+      state.inProgressLessons[state.activeLevelId] = {
+        qIndex: nextIdx,
+        qResults: [...state.qResults]
+      };
+    } else {
+      delete state.inProgressLessons[state.activeLevelId];
+    }
+
     updateHUD();
 
     CoCoAudio.playSuccess();
@@ -365,6 +399,7 @@
         state.unlockedLevel = level.id + 1;
       }
     }
+    delete state.inProgressLessons[level.id];
     updateHUD();
 
     CoCoAudio.playFanfare();
@@ -413,10 +448,13 @@
       const starsStr = isUnlocked
         ? CoCoIcons.stars(bestStars, 3, 18)
         : `<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.8rem;color:#64748b;font-weight:800;">${CoCoIcons.get('lock', 15)} 未解锁</span>`;
+      const prog = state.inProgressLessons[lv.id];
       const pill = isCleared
         ? '<span class="level-status-pill done">已通关</span>'
         : isUnlocked
-          ? '<span class="level-status-pill play">去挑战 ▶</span>'
+          ? (prog && prog.qIndex > 0
+            ? `<span class="level-status-pill play">继续 ${prog.qIndex}/${QUESTIONS_PER_LEVEL} ▶</span>`
+            : '<span class="level-status-pill play">去挑战 ▶</span>')
           : '<span class="level-status-pill lock">先过前课</span>';
       const ico = CoCoIcons.forLesson(lv.id);
 
@@ -441,7 +479,24 @@
     const showTerm1 = state.mapFilter === 'all' || state.mapFilter === '1';
     const showTerm2 = state.mapFilter === 'all' || state.mapFilter === '2';
 
+    const nextTargetId = Math.min(LEVELS.length, state.unlockedLevel);
+    const nextLv = LEVELS.find((l) => l.id === nextTargetId) || LEVELS[0];
+    const nextProg = state.inProgressLessons[nextTargetId];
+    const resumeText = nextProg && nextProg.qIndex > 0
+      ? `第 ${nextLv.id} 课 · ${nextLv.titleZh}（已跳过前 ${nextProg.qIndex} 题，从第 ${nextProg.qIndex + 1} 题继续）`
+      : clearedCount > 0
+        ? `第 ${nextLv.id} 课 · ${nextLv.titleZh}（已自动跳过前面 ${clearedCount} 课已做内容）`
+        : `第 ${nextLv.id} 课 · ${nextLv.titleZh}（开始你的第一课大冒险！）`;
+
     stageEl.innerHTML = `
+      <div class="resume-banner">
+        <div class="resume-info">
+          <div class="resume-title">🚀 接着学：${resumeText}</div>
+          <div class="resume-sub">做对过的题目会自动记住并默认跳过，新旧版本无缝衔接</div>
+        </div>
+        <button class="toy-btn mint" id="btn-quick-resume">▶ 马上继续</button>
+      </div>
+
       <div class="map-toolbar">
         <div class="map-progress-summary">
           <span class="progress-badge">${CoCoIcons.get('map', 18)} 闯关进度：${clearedCount} / ${LEVELS.length} 课</span>
@@ -496,6 +551,11 @@
       });
     });
 
+    document.getElementById('btn-quick-resume').addEventListener('click', () => {
+      CoCoAudio.playPop(5);
+      startLevel(nextTargetId, false);
+    });
+
     document.getElementById('btn-free-unlock').addEventListener('click', () => {
       CoCoAudio.playPop(4);
       state.freeUnlock = !state.freeUnlock;
@@ -512,11 +572,18 @@
     });
   }
 
-  function startLevel(levelId) {
+  function startLevel(levelId, forceRestart = false) {
     state.view = 'level';
     state.activeLevelId = levelId;
-    state.qIndex = 0;
-    state.qResults = [];
+    const saved = !forceRestart ? state.inProgressLessons[levelId] : null;
+    if (saved && saved.qIndex > 0 && saved.qIndex < QUESTIONS_PER_LEVEL) {
+      state.qIndex = saved.qIndex;
+      state.qResults = [...(saved.qResults || [])];
+    } else {
+      state.qIndex = 0;
+      state.qResults = [];
+      if (forceRestart) delete state.inProgressLessons[levelId];
+    }
     updateHUD();
 
     const level = LEVELS.find((l) => l.id === levelId);
@@ -603,8 +670,10 @@
 
   // ---------- Renderer 1: Counting (Level 1) ----------
   function renderCountQ(level, min, max) {
-    const target = randInt(min, max);
-    const theme = pickRandom(COUNT_THEMES);
+    const { target, theme } = pickFresh(
+      () => ({ target: randInt(min, max), theme: pickRandom(COUNT_THEMES) }),
+      (c) => `count:${level.id}:${c.target}:${c.theme.art}`
+    );
     const counted = new Set();
     const noun = target === 1 ? theme.singular : theme.plural;
 
@@ -812,6 +881,8 @@
 
     const isSub = op === '-';
     const opWord = isSub ? 'minus' : 'plus';
+    state.currentQuestionKey = `calc:${opts.mode}:${a}${op}${b}`;
+    state.currentPromptSummary = `${a} ${op} ${b} = ?`;
     const step = opts.mode === 'tensAddSub' ? 10 : 1;
     const choicesHTML = makeNumericChoices(ans, 0, 100, step).map((n) => `
       <button class="choice-btn" data-val="${n}">
@@ -2273,12 +2344,16 @@
     return it.art ? CoCoIcons.art(it.art, size) : it.visual;
   }
 
-  function pickEnPoolForLesson(level, spellOnly = false) {
+  function pickEnPoolForLesson(level, spellOnly = false, tag = 'en') {
     const base = spellOnly ? EN_VISUAL_BANK.filter((x) => x.spellable) : EN_VISUAL_BANK;
-    // Prefer words related to this lesson's word chips when available
     const lessonSays = new Set((level.words || []).map((w) => String(w.say || '').toLowerCase()));
     const preferred = base.filter((x) => lessonSays.has(x.word));
-    const target = preferred.length ? pickRandom(preferred) : pickRandom(base);
+    // Prefer words not yet solved in this English mode (default skip solved!)
+    const freshPreferred = preferred.filter((x) => !state.solvedSet.has(`${tag}:${x.word}`));
+    const freshBase = base.filter((x) => !state.solvedSet.has(`${tag}:${x.word}`));
+    const pool = freshPreferred.length ? freshPreferred : (freshBase.length ? freshBase : (preferred.length ? preferred : base));
+    const target = pickRandom(pool);
+    state.currentQuestionKey = `${tag}:${target.word}`;
     const distractors = shuffle(base.filter((x) => x.word !== target.word)).slice(0, 3);
     return { target, choices: shuffle([target, ...distractors]) };
   }
@@ -2286,7 +2361,7 @@
   // ---- Q6: Listen & Match (Pure English Audio -> Pick Visual Card) ----
   function renderEnListenQ(level) {
     state.currentCategory = 'english';
-    const { target, choices } = pickEnPoolForLesson(level, false);
+    const { target, choices } = pickEnPoolForLesson(level, false, 'en_listen');
     state.currentWord = target.word;
     state.currentPromptSummary = `英语听音：${cap(target.word)} (${target.zh})`;
 
@@ -2338,7 +2413,7 @@
   // ---- Q7: Word Recognition (See English Word -> Pick Visual Card) ----
   function renderEnWordMatchQ(level) {
     state.currentCategory = 'english';
-    const { target, choices } = pickEnPoolForLesson(level, false);
+    const { target, choices } = pickEnPoolForLesson(level, false, 'en_listen');
     state.currentWord = target.word;
     state.currentPromptSummary = `英语认词：${cap(target.word)} (${target.zh})`;
 
@@ -2389,7 +2464,7 @@
   // ---- Q8: Interactive Letter Tile Spelling (趣味字母拼单词) ----
   function renderEnSpellQ(level) {
     state.currentCategory = 'english';
-    const { target } = pickEnPoolForLesson(level, true);
+    const { target } = pickEnPoolForLesson(level, true, 'en_spell');
     state.currentWord = target.word;
     state.currentPromptSummary = `英语拼词：${target.word} (${target.zh})`;
 
@@ -2680,7 +2755,7 @@
   });
   document.getElementById('btn-lc-replay').addEventListener('click', () => {
     levelModal.classList.add('hidden');
-    startLevel(state.activeLevelId);
+    startLevel(state.activeLevelId, true);
   });
   document.getElementById('btn-lc-next').addEventListener('click', () => {
     levelModal.classList.add('hidden');
@@ -2714,7 +2789,9 @@
     enAttempts: state.enAttempts,
     masteredWords: state.masteredWords,
     lessonStats: state.lessonStats,
-    mistakes: state.mistakes
+    mistakes: state.mistakes,
+    inProgressLessons: state.inProgressLessons,
+    solvedKeys: Array.from(state.solvedSet)
   }).then((hydrated) => {
     state.stars = hydrated.stars;
     state.unlockedLevel = hydrated.unlockedLevel;
@@ -2727,6 +2804,8 @@
     state.masteredWords = hydrated.masteredWords;
     state.lessonStats = hydrated.lessonStats;
     state.mistakes = hydrated.mistakes;
+    state.inProgressLessons = hydrated.inProgressLessons || {};
+    state.solvedSet = new Set(hydrated.solvedKeys || []);
     updateHUD();
     if (state.view === 'map') renderMap();
   });
