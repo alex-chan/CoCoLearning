@@ -306,5 +306,17 @@ window.COCO_TTS_MANIFEST = {
   "second": "audio/en/second.mp3",
   "third": "audio/en/third.mp3",
   "parentheses": "audio/en/parentheses.mp3",
-  "jiao": "audio/en/jiao.mp3"
+  "jiao": "audio/en/jiao.mp3",
+  "listen carefully! tap the card that matches the english word!": "audio/en/listen_carefully_tap_the_card_that_matches_the_english_word.mp3",
+  "listen carefully tap the card that matches the english word": "audio/en/listen_carefully_tap_the_card_that_matches_the_english_word.mp3",
+  "let's spell this english word! tap the letters in the right order!": "audio/en/lets_spell_this_english_word_tap_the_letters_in_the_right_order.mp3",
+  "let's spell this english word tap the letters in the right order": "audio/en/lets_spell_this_english_word_tap_the_letters_in_the_right_order.mp3",
+  "super spelling! you spelled the word right!": "audio/en/super_spelling_you_spelled_the_word_right.mp3",
+  "super spelling you spelled the word right": "audio/en/super_spelling_you_spelled_the_word_right.mp3",
+  "english challenge! listen and choose the right answer!": "audio/en/english_challenge_listen_and_choose_the_right_answer.mp3",
+  "english challenge listen and choose the right answer": "audio/en/english_challenge_listen_and_choose_the_right_answer.mp3",
+  "tap the speaker to hear the word again!": "audio/en/tap_the_speaker_to_hear_the_word_again.mp3",
+  "tap the speaker to hear the word again": "audio/en/tap_the_speaker_to_hear_the_word_again.mp3",
+  "awesome english! you are getting so good!": "audio/en/awesome_english_you_are_getting_so_good.mp3",
+  "awesome english you are getting so good": "audio/en/awesome_english_you_are_getting_so_good.mp3"
 };

@@ -171,7 +171,15 @@ PHRASES = [
     "Great job! You know yuan and jiao!",
     "Look at the parentheses! Always calculate inside the parentheses first!",
     "Super smart! You solved the parentheses problem!",
-    "in front of", "behind", "first", "second", "third", "parentheses", "jiao"
+    "in front of", "behind", "first", "second", "third", "parentheses", "jiao",
+
+    # ---- Active English Practice Modes (Listen & Match, Spelling, Pure English Challenge) ----
+    "Listen carefully! Tap the card that matches the English word!",
+    "Let's spell this English word! Tap the letters in the right order!",
+    "Super spelling! You spelled the word right!",
+    "English challenge! Listen and choose the right answer!",
+    "Tap the speaker to hear the word again!",
+    "Awesome English! You are getting so good!"
 ]
 
 

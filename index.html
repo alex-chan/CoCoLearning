@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <!-- Animated Storybook Background -->
@@ -49,6 +49,10 @@
       <div class="hud-controls">
         <button class="stat-pill map-pill hidden" id="btn-back-map" title="返回闯关地图">
           <span id="ico-back-map"></span><span>返回地图</span>
+        </button>
+
+        <button class="stat-pill report-pill" id="btn-report" title="查看家长学习报告与错题本">
+          <span id="ico-report"></span><span>学习报告</span>
         </button>
 
         <div class="stat-pill star-pill" id="btn-stickers" role="button" tabindex="0" title="查看我的贴纸册">
@@ -123,6 +127,17 @@
     </div>
   </div>
 
+  <!-- Parent Learning Report & Mistakes Modal -->
+  <div class="modal-overlay hidden" id="report-modal" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="modal-card report-modal-card">
+      <div class="modal-header">
+        <h2 id="report-title">📊 家长学习报告与错题本</h2>
+        <button class="close-btn" id="btn-close-report" aria-label="关闭">✕</button>
+      </div>
+      <div id="report-body" class="report-body"></div>
+    </div>
+  </div>
+
   <!-- Level Complete Celebration Modal -->
   <div class="modal-overlay hidden" id="level-modal" role="dialog" aria-modal="true">
     <div class="modal-card level-complete-card">
@@ -139,11 +154,11 @@
     </div>
   </div>
 
-  <script src="icons.js?v=5"></script>
-  <script src="tts-manifest.js?v=5"></script>
-  <script src="storage.js?v=5"></script>
-  <script src="audio.js?v=5"></script>
-  <script src="curriculum.js?v=5"></script>
-  <script src="app.js?v=5"></script>
+  <script src="icons.js?v=6"></script>
+  <script src="tts-manifest.js?v=6"></script>
+  <script src="storage.js?v=6"></script>
+  <script src="audio.js?v=6"></script>
+  <script src="curriculum.js?v=6"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

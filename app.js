@@ -9,7 +9,7 @@
     SHAPES_2D, COLORS, SHOP_ITEMS, SORT_CATEGORIES, LEVELS, STICKERS
   } = CoCoCurriculum;
 
-  const QUESTIONS_PER_LEVEL = 5;
+  const QUESTIONS_PER_LEVEL = 10;
 
   // ---------- Persistent State (Version-Proof via CoCoStorage) ----------
   const savedProgress = CoCoStorage.loadSync();
@@ -23,12 +23,22 @@
     levelStars: savedProgress.levelStars,
     freeUnlock: savedProgress.freeUnlock,
     totalAnswered: savedProgress.totalAnswered || 0,
+    mathCorrect: savedProgress.mathCorrect || 0,
+    mathAttempts: savedProgress.mathAttempts || 0,
+    enCorrect: savedProgress.enCorrect || 0,
+    enAttempts: savedProgress.enAttempts || 0,
+    masteredWords: savedProgress.masteredWords || {},
+    lessonStats: savedProgress.lessonStats || {},
+    mistakes: savedProgress.mistakes || [],
 
     // Active level session
     activeLevelId: 1,
     qIndex: 0,
     qResults: [], // 'ok' | 'retry'
     firstTryFailed: false,
+    currentCategory: 'math', // 'math' | 'english'
+    currentWord: null,
+    currentPromptSummary: '',
     locked: false,
     lastSpeechEN: 'Welcome to the Grade 1 Adventure Map! Tap a level to start!'
   };
@@ -58,7 +68,14 @@
       unlockedLevel: state.unlockedLevel,
       levelStars: state.levelStars,
       freeUnlock: state.freeUnlock,
-      totalAnswered: state.totalAnswered
+      totalAnswered: state.totalAnswered,
+      mathCorrect: state.mathCorrect,
+      mathAttempts: state.mathAttempts,
+      enCorrect: state.enCorrect,
+      enAttempts: state.enAttempts,
+      masteredWords: state.masteredWords,
+      lessonStats: state.lessonStats,
+      mistakes: state.mistakes
     });
   }
 
@@ -186,15 +203,15 @@
 
   function buildLevelTopbar(level) {
     const dots = Array.from({ length: QUESTIONS_PER_LEVEL }, (_, i) => {
-      let cls = '';
-      let content = i + 1;
+      let cls = (i >= 5 && i <= 7) ? 'en-dot' : '';
+      let content = (i >= 5 && i <= 7) ? 'En' : (i + 1);
       if (i < state.qResults.length) {
-        cls = state.qResults[i] === 'ok' ? 'done-ok' : 'done-retry';
+        cls += state.qResults[i] === 'ok' ? ' done-ok' : ' done-retry';
         content = '✓';
       } else if (i === state.qIndex) {
-        cls = 'active';
+        cls += ' active';
       }
-      return `<div class="q-dot ${cls}">${content}</div>`;
+      return `<div class="q-dot ${cls.trim()}" title="${i >= 5 && i <= 7 ? '英语互动练习' : '数学闯关题'}">${content}</div>`;
     }).join('');
 
     const lessonIco = CoCoIcons.forLesson(level.id, 28);
@@ -237,13 +254,48 @@
     'Almost there! Take a deep breath and try again!'
   ];
 
-  // ---------- Answer Progression Handler ----------
+  // ---------- Answer Progression & Analytics Handler ----------
+  function recordMistake(summaryText) {
+    const level = LEVELS.find((l) => l.id === state.activeLevelId);
+    const key = `${state.activeLevelId}|${state.currentCategory}|${summaryText}`;
+    const existing = state.mistakes.find((m) => m.key === key);
+    if (existing) {
+      existing.count += 1;
+      existing.ts = Date.now();
+    } else {
+      state.mistakes.unshift({
+        key,
+        lessonId: state.activeLevelId,
+        lessonTitle: level ? level.titleZh : `第${state.activeLevelId}课`,
+        category: state.currentCategory,
+        summary: summaryText,
+        count: 1,
+        ts: Date.now()
+      });
+      state.mistakes = state.mistakes.slice(0, 30);
+    }
+  }
+
   function onQuestionCorrect(displayEN, spokenFullSentence) {
     state.locked = true;
     state.stars += 1;
     state.streak += 1;
     state.totalAnswered += 1;
-    state.qResults.push(state.firstTryFailed ? 'retry' : 'ok');
+    const isFirstTry = !state.firstTryFailed;
+    state.qResults.push(isFirstTry ? 'ok' : 'retry');
+
+    if (state.currentCategory === 'english') {
+      state.enAttempts += 1;
+      if (isFirstTry) state.enCorrect += 1;
+      if (state.currentWord) {
+        const w = state.currentWord.toLowerCase();
+        state.masteredWords[w] = (state.masteredWords[w] || 0) + 1;
+      }
+    } else {
+      state.mathAttempts += 1;
+      if (isFirstTry) state.mathCorrect += 1;
+    }
+
     updateHUD();
 
     CoCoAudio.playSuccess();
@@ -256,8 +308,8 @@
     mascotEnEl.textContent = displayEN || voiceLine;
     state.lastSpeechEN = voiceLine;
     const speechDone = CoCoAudio.speakEN(voiceLine);
-    const minWait = new Promise((r) => setTimeout(r, 1300));
-    const maxCap = new Promise((r) => setTimeout(r, 4200));
+    const minWait = new Promise((r) => setTimeout(r, 1200));
+    const maxCap = new Promise((r) => setTimeout(r, 4000));
 
     Promise.race([
       Promise.all([speechDone, minWait]),
@@ -276,6 +328,10 @@
   }
 
   function onQuestionWrong(zhHint, enHint, spokenFullSentence) {
+    if (!state.firstTryFailed) {
+      const summary = state.currentPromptSummary || (state.currentWord ? `英语词：${state.currentWord}` : mascotZhEl.textContent.slice(0, 26));
+      recordMistake(summary);
+    }
     state.firstTryFailed = true;
     state.streak = 0;
     updateHUD();
@@ -291,33 +347,49 @@
   function finishLevel() {
     const level = LEVELS.find((l) => l.id === state.activeLevelId);
     const perfectCount = state.qResults.filter((r) => r === 'ok').length;
-    const earnedStars = perfectCount === QUESTIONS_PER_LEVEL ? 3 : perfectCount >= 3 ? 2 : 1;
+    const accuracy = Math.round((perfectCount / QUESTIONS_PER_LEVEL) * 100);
+    const earnedStars = perfectCount >= 9 ? 3 : perfectCount >= 7 ? 2 : perfectCount >= 5 ? 1 : 0;
 
-    const prevBest = state.levelStars[level.id] || 0;
-    state.levelStars[level.id] = Math.max(prevBest, earnedStars);
+    // Save per-lesson analytics
+    const prevStat = state.lessonStats[level.id] || { attempts: 0, bestAccuracy: 0, lastPlayedAt: 0 };
+    state.lessonStats[level.id] = {
+      attempts: prevStat.attempts + 1,
+      bestAccuracy: Math.max(prevStat.bestAccuracy, accuracy),
+      lastPlayedAt: Date.now()
+    };
 
-    if (level.id >= state.unlockedLevel && level.id < LEVELS.length) {
-      state.unlockedLevel = level.id + 1;
+    if (earnedStars > 0) {
+      const prevBest = state.levelStars[level.id] || 0;
+      state.levelStars[level.id] = Math.max(prevBest, earnedStars);
+      if (level.id >= state.unlockedLevel && level.id < LEVELS.length) {
+        state.unlockedLevel = level.id + 1;
+      }
     }
     updateHUD();
 
     CoCoAudio.playFanfare();
-    launchConfetti(120);
+    launchConfetti(earnedStars > 0 ? 120 : 40);
 
-    document.getElementById('lc-trophy').innerHTML = CoCoIcons.get('trophy', 74);
-    document.getElementById('lc-title').textContent =
-      level.id === LEVELS.length ? '恭喜一年级全 40 课大通关！' : `第 ${level.id} 课闯关成功！`;
-    document.getElementById('lc-en').textContent =
-      `Level ${level.id} Complete! You got ${earnedStars} stars!`;
+    document.getElementById('lc-trophy').innerHTML = CoCoIcons.get(earnedStars > 0 ? 'trophy' : 'bulb', 74);
+    document.getElementById('lc-title').textContent = earnedStars === 0
+      ? `第 ${level.id} 课还差一点点，再练一次巩固吧！`
+      : level.id === LEVELS.length
+        ? '恭喜一年级全 40 课大通关！'
+        : `第 ${level.id} 课闯关成功！`;
+    document.getElementById('lc-en').textContent = earnedStars > 0
+      ? `Level ${level.id} Complete! Accuracy: ${accuracy}%`
+      : `Accuracy: ${accuracy}%. Let's practice one more time!`;
     document.getElementById('lc-stars').innerHTML = CoCoIcons.stars(earnedStars, 3, 40);
     document.getElementById('lc-score').textContent =
-      `本关 5 题全部完成（一次答对 ${perfectCount} 题）`;
+      `本课 10 题完成（数学 7 题 + 英语 3 题）· 一次答对 ${perfectCount}/10 题（正确率 ${accuracy}%）`;
 
     const nextBtn = document.getElementById('btn-lc-next');
-    nextBtn.classList.toggle('hidden', level.id >= LEVELS.length);
+    nextBtn.classList.toggle('hidden', earnedStars === 0 || level.id >= LEVELS.length);
 
     levelModal.classList.remove('hidden');
-    CoCoAudio.speakEN('Hooray! Level complete! I am so proud of you!');
+    CoCoAudio.speakEN(earnedStars > 0
+      ? 'Hooray! Level complete! I am so proud of you!'
+      : "Nice try, buddy! Let's give it one more try!");
   }
 
   // =========================================================
@@ -458,15 +530,26 @@
   function renderCurrentQuestion() {
     state.locked = false;
     state.firstTryFailed = false;
+    state.currentCategory = 'math';
+    state.currentWord = null;
+    state.currentPromptSummary = '';
     const level = LEVELS.find((l) => l.id === state.activeLevelId);
     const qi = state.qIndex;
 
+    // Questions 6, 7, 8 (indices 5, 6, 7) are Active English Practice in EVERY lesson!
+    if (qi === 5) return renderEnListenQ(level);
+    if (qi === 6) return renderEnWordMatchQ(level);
+    if (qi === 7) return renderEnSpellQ(level);
+
+    // Map math question index (0..4, 8..9 -> 0..6) cleanly for multi-part lessons
+    const mq = qi < 5 ? qi : qi - 3;
+
     switch (level.id) {
       // ---- 一年级上册 · 20 课 (Lessons 1–20) ----
-      case 1:  return qi < 3 ? renderCountQ(level, 1, 5) : renderOrdinalQ(level);
+      case 1:  return mq < 4 ? renderCountQ(level, 1, 5) : renderOrdinalQ(level);
       case 2:  return renderCountQ(level, 6, 10);
       case 3:  return renderCompareQ(level, 1, 10);
-      case 4:  return qi < 3 ? renderPositionQ(level) : renderFrontBehindQ(level);
+      case 4:  return mq < 4 ? renderPositionQ(level) : renderFrontBehindQ(level);
       case 5:  return renderBondQ(level, 3, 5);
       case 6:  return renderCalcQ(level, { mode: 'add5' });
       case 7:  return renderCalcQ(level, { mode: 'sub5zero' });
@@ -474,7 +557,7 @@
       case 9:  return renderBondQ(level, 6, 10);
       case 10: return renderCalcQ(level, { mode: 'add10' });
       case 11: return renderCalcQ(level, { mode: 'sub10' });
-      case 12: return renderChainCalcQ(level, false, qi < 3 ? 'add' : 'sub');
+      case 12: return renderChainCalcQ(level, false, mq < 4 ? 'add' : 'sub');
       case 13: return renderChainCalcQ(level, true);
       case 14: return renderBundlesQ(level, 11, 20);
       case 15: return renderCompareQ(level, 11, 20);
@@ -482,11 +565,11 @@
       case 17: return renderClockQ(level);
       case 18: return renderCalcQ(level, { mode: 'makeTen9' });
       case 19: return renderCalcQ(level, { mode: 'makeTen876' });
-      case 20: // Term 1 Grand Review (5 distinct Term 1 units!)
-        if (qi === 0) return renderPositionQ(level);
-        if (qi === 1) return render3DShapeQ(level);
-        if (qi === 2) return renderClockQ(level);
-        if (qi === 3) return renderChainCalcQ(level, false, 'add');
+      case 20: // Term 1 Grand Review
+        if (mq === 0 || mq === 5) return renderPositionQ(level);
+        if (mq === 1) return render3DShapeQ(level);
+        if (mq === 2) return renderClockQ(level);
+        if (mq === 3) return renderChainCalcQ(level, false, 'add');
         return renderCalcQ(level, { mode: 'makeTen876' });
 
       // ---- 一年级下册 · 20 课 (Lessons 21–40) ----
@@ -501,19 +584,19 @@
       case 29: return renderSortQ(level, false);
       case 30: return renderBundlesQ(level, 10, 100, true);
       case 31: return renderBundlesQ(level, 21, 99, false);
-      case 32: return qi < 3 ? renderCompareQ(level, 21, 99) : renderHundredChartQ(level);
+      case 32: return mq < 4 ? renderCompareQ(level, 21, 99) : renderHundredChartQ(level);
       case 33: return renderCalcQ(level, { mode: 'tensAddSub' });
-      case 34: return qi < 3 ? renderMoneyQ(level, 'wallet') : renderYuanJiaoQ(level);
+      case 34: return mq < 4 ? renderMoneyQ(level, 'wallet') : renderYuanJiaoQ(level);
       case 35: return renderMoneyQ(level, 'shop');
       case 36: return renderChangeQ(level);
       case 37: return renderParensQ(level);
       case 38: return renderCalcQ(level, { mode: 'twoDigitAddSub' });
       case 39: return renderPatternQ(level);
-      case 40: // Grade 1 Grand Finale (5 capstone challenges!)
-        if (qi === 0) return renderShapePuzzleQ(level);
-        if (qi === 1) return renderParensQ(level);
-        if (qi === 2) return renderChangeQ(level);
-        if (qi === 3) return renderPatternQ(level);
+      case 40: // Grade 1 Grand Finale
+        if (mq === 0 || mq === 5) return renderShapePuzzleQ(level);
+        if (mq === 1) return renderParensQ(level);
+        if (mq === 2) return renderChangeQ(level);
+        if (mq === 3) return renderPatternQ(level);
         return renderCalcQ(level, { mode: 'twoDigitAddSub' });
     }
   }
@@ -2145,6 +2228,378 @@
     });
   }
 
+  // =========================================================
+  // ACTIVE ENGLISH PRACTICE MODES (Q6 Listen, Q7 Word Match, Q8 Spelling)
+  // =========================================================
+  const EN_VISUAL_BANK = [
+    // Numbers
+    { word: 'one', zh: '一', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">1</span>', spellable: true },
+    { word: 'two', zh: '二', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">2</span>', spellable: true },
+    { word: 'three', zh: '三', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">3</span>', spellable: true },
+    { word: 'four', zh: '四', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">4</span>', spellable: true },
+    { word: 'five', zh: '五', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">5</span>', spellable: true },
+    { word: 'six', zh: '六', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">6</span>', spellable: true },
+    { word: 'seven', zh: '七', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">7</span>', spellable: true },
+    { word: 'eight', zh: '八', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">8</span>', spellable: true },
+    { word: 'nine', zh: '九', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">9</span>', spellable: true },
+    { word: 'ten', zh: '十', visual: '<span style="font-size:2.1rem;font-weight:900;color:#7449e0;">10</span>', spellable: true },
+    { word: 'twelve', zh: '十二', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">12</span>', spellable: false },
+    { word: 'fifteen', zh: '十五', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">15</span>', spellable: false },
+    { word: 'twenty', zh: '二十', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">20</span>', spellable: false },
+    { word: 'fifty', zh: '五十', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">50</span>', spellable: true },
+    // Math Symbols
+    { word: 'plus', zh: '加号 (+)', visual: '<span style="font-size:2.2rem;font-weight:900;color:#05a87d;">+</span>', spellable: true },
+    { word: 'minus', zh: '减号 (-)', visual: '<span style="font-size:2.2rem;font-weight:900;color:#d94b4b;">-</span>', spellable: true },
+    { word: 'equals', zh: '等于 (=)', visual: '<span style="font-size:2.2rem;font-weight:900;color:#2a9ec4;">=</span>', spellable: false },
+    // Shapes & Colors & Objects (using Kawaii SVGs!)
+    { word: 'star', zh: '星星', art: 'star_obj', spellable: true },
+    { word: 'red', zh: '红色', visual: '<span style="display:inline-block;width:36px;height:36px;border-radius:50%;background:#FF595E;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15);"></span>', spellable: true },
+    { word: 'blue', zh: '蓝色', visual: '<span style="display:inline-block;width:36px;height:36px;border-radius:50%;background:#3A86FF;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15);"></span>', spellable: true },
+    { word: 'green', zh: '绿色', visual: '<span style="display:inline-block;width:36px;height:36px;border-radius:50%;background:#2EC4B6;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15);"></span>', spellable: true },
+    { word: 'yellow', zh: '黄色', visual: '<span style="display:inline-block;width:36px;height:36px;border-radius:50%;background:#FFCA3A;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15);"></span>', spellable: false },
+    { word: 'circle', zh: '圆形', visual: '<svg width="42" height="42" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="#FF595E" stroke="#fff" stroke-width="3"/></svg>', spellable: false },
+    { word: 'square', zh: '正方形', visual: '<svg width="42" height="42" viewBox="0 0 60 60"><rect x="9" y="9" width="42" height="42" rx="6" fill="#3A86FF" stroke="#fff" stroke-width="3"/></svg>', spellable: false },
+    { word: 'triangle', zh: '三角形', visual: '<svg width="42" height="42" viewBox="0 0 60 60"><polygon points="30,6 54,52 6,52" fill="#2EC4B6" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>', spellable: false },
+    { word: 'cube', zh: '正方体', visual: '<svg width="42" height="42" viewBox="0 0 64 64"><polygon points="32,8 54,20 32,32 10,20" fill="#A5D8FF" stroke="#1971C2" stroke-width="2.4"/><polygon points="10,20 32,32 32,56 10,44" fill="#4CC9F0" stroke="#1971C2" stroke-width="2.4"/><polygon points="54,20 32,32 32,56 54,44" fill="#339AF0" stroke="#1971C2" stroke-width="2.4"/></svg>', spellable: true },
+    { word: 'clock', zh: '钟表', visual: '<svg width="42" height="42" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#FFD166" stroke="#D97706" stroke-width="3"/><circle cx="32" cy="32" r="18" fill="#fff"/><line x1="32" y1="32" x2="32" y2="18" stroke="#4CC9F0" stroke-width="3.5" stroke-linecap="round"/><line x1="32" y1="32" x2="43" y2="32" stroke="#FF595E" stroke-width="3.8" stroke-linecap="round"/></svg>', spellable: true },
+    { word: 'coin', zh: '硬币', visual: '<div class="rmb-coin" style="width:42px;height:42px;font-size:0.82rem;">1元</div>', spellable: true },
+    { word: 'left', zh: '左边 ⬅', visual: '<span style="font-size:2rem;font-weight:900;color:#2a9ec4;">⬅</span>', spellable: true },
+    { word: 'right', zh: '右边 ➡', visual: '<span style="font-size:2rem;font-weight:900;color:#05a87d;">➡</span>', spellable: true },
+    { word: 'above', zh: '上面 ⬆', visual: '<span style="font-size:2rem;font-weight:900;color:#ff9f43;">⬆</span>', spellable: true },
+    { word: 'below', zh: '下面 ⬇', visual: '<span style="font-size:2rem;font-weight:900;color:#9b72ff;">⬇</span>', spellable: true }
+  ];
+
+  function renderEnItemVisual(it, size = 44) {
+    return it.art ? CoCoIcons.art(it.art, size) : it.visual;
+  }
+
+  function pickEnPoolForLesson(level, spellOnly = false) {
+    const base = spellOnly ? EN_VISUAL_BANK.filter((x) => x.spellable) : EN_VISUAL_BANK;
+    // Prefer words related to this lesson's word chips when available
+    const lessonSays = new Set((level.words || []).map((w) => String(w.say || '').toLowerCase()));
+    const preferred = base.filter((x) => lessonSays.has(x.word));
+    const target = preferred.length ? pickRandom(preferred) : pickRandom(base);
+    const distractors = shuffle(base.filter((x) => x.word !== target.word)).slice(0, 3);
+    return { target, choices: shuffle([target, ...distractors]) };
+  }
+
+  // ---- Q6: Listen & Match (Pure English Audio -> Pick Visual Card) ----
+  function renderEnListenQ(level) {
+    state.currentCategory = 'english';
+    const { target, choices } = pickEnPoolForLesson(level, false);
+    state.currentWord = target.word;
+    state.currentPromptSummary = `英语听音：${cap(target.word)} (${target.zh})`;
+
+    const choicesHTML = choices.map((c) => `
+      <button class="choice-btn" data-word="${c.word}">
+        <span class="choice-main">${renderEnItemVisual(c, 44)}</span>
+        <span class="choice-sub">${c.zh}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="en-practice-stage">
+        <span class="en-phase-tag">🎧 英语听力实战 · Listen &amp; Match</span>
+        <button class="big-listen-btn" id="btn-big-listen">
+          ${CoCoIcons.get('soundOn', 26)} <span>点我听英语单词</span>
+        </button>
+        <p style="font-weight:800;color:#4a5568;font-size:0.95rem;">仔细听 CoCo 读的英语，选出对应的卡片！</p>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      '英语听力挑战！仔细听我读的单词，选出正确的卡片（点蓝色大按钮可以反复听）！',
+      target.word,
+      true
+    );
+
+    document.getElementById('btn-big-listen').addEventListener('click', () => {
+      CoCoAudio.playPop(3);
+      CoCoAudio.speakEN(target.word);
+    });
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (btn.dataset.word === target.word) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`Yes! ${cap(target.word)} = ${target.zh}!`, 'Awesome English! You are getting so good!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong('再点一下蓝色大喇叭，仔细听发音哦！', target.word, target.word);
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---- Q7: Word Recognition (See English Word -> Pick Visual Card) ----
+  function renderEnWordMatchQ(level) {
+    state.currentCategory = 'english';
+    const { target, choices } = pickEnPoolForLesson(level, false);
+    state.currentWord = target.word;
+    state.currentPromptSummary = `英语认词：${cap(target.word)} (${target.zh})`;
+
+    const choicesHTML = choices.map((c) => `
+      <button class="choice-btn" data-word="${c.word}">
+        <span class="choice-main">${renderEnItemVisual(c, 44)}</span>
+        <span class="choice-sub">${c.zh}</span>
+      </button>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="en-practice-stage">
+        <span class="en-phase-tag">🔤 英语认词大考验 · Read &amp; Match</span>
+        <div style="font-size:2.4rem;font-weight:900;color:#5f3dc4;letter-spacing:1px;cursor:pointer;" id="en-word-display" title="点我听发音">
+          ${cap(target.word)}
+        </div>
+        <button class="toy-btn sky" id="btn-hear-word">${CoCoIcons.get('soundOn', 18)} 听一听发音</button>
+      </div>
+      <div class="choices-row" id="q-choices">${choicesHTML}</div>
+    `;
+
+    setMascotSpeech(
+      `看上面的英语单词「${cap(target.word)}」，点出它代表的意思！`,
+      target.word,
+      true
+    );
+
+    const replay = () => { CoCoAudio.playPop(2); CoCoAudio.speakEN(target.word); };
+    document.getElementById('btn-hear-word').addEventListener('click', replay);
+    document.getElementById('en-word-display').addEventListener('click', replay);
+
+    stageEl.querySelectorAll('#q-choices .choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        if (btn.dataset.word === target.word) {
+          btn.classList.add('correct');
+          onQuestionCorrect(`${cap(target.word)} = ${target.zh}!`, 'Awesome English! You are getting so good!');
+        } else {
+          btn.classList.add('wrong');
+          onQuestionWrong(`再点「听一听发音」猜猜 ${cap(target.word)} 是什么意思哦！`, target.word, target.word);
+          setTimeout(() => btn.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---- Q8: Interactive Letter Tile Spelling (趣味字母拼单词) ----
+  function renderEnSpellQ(level) {
+    state.currentCategory = 'english';
+    const { target } = pickEnPoolForLesson(level, true);
+    state.currentWord = target.word;
+    state.currentPromptSummary = `英语拼词：${target.word} (${target.zh})`;
+
+    const letters = target.word.split('');
+    const scrambled = shuffle(letters.map((ch, idx) => ({ ch, id: idx })));
+    let picked = [];
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="en-practice-stage">
+        <span class="en-phase-tag">✨ 英语拼词小魔法 · Spell the Word</span>
+        <div class="spell-visual-clue">
+          <div>${renderEnItemVisual(target, 52)}</div>
+          <div class="spell-clue-zh">${target.zh}</div>
+        </div>
+        <div class="spell-slots" id="spell-slots">
+          ${letters.map((_, i) => `<div class="spell-slot" data-pos="${i}"></div>`).join('')}
+        </div>
+        <div class="spell-bank" id="spell-bank">
+          ${scrambled.map((t) => `<button class="letter-tile" data-id="${t.id}" data-ch="${t.ch}">${t.ch}</button>`).join('')}
+        </div>
+        <div class="spell-actions">
+          <button class="toy-btn sky" id="btn-spell-hear">${CoCoIcons.get('soundOn', 18)} 听发音</button>
+          <button class="toy-btn sunny" id="btn-spell-hint">${CoCoIcons.get('bulb', 18)} 提示一个字母</button>
+          <button class="toy-btn outline" id="btn-spell-reset">🔄 重拼</button>
+        </div>
+      </div>
+    `;
+
+    setMascotSpeech(
+      `用下面的字母拼出「${target.zh}」的英文单词吧！点「提示一个字母」可以帮忙哦！`,
+      "Let's spell this English word! Tap the letters in the right order!",
+      true
+    );
+
+    const slots = [...stageEl.querySelectorAll('.spell-slot')];
+    const tiles = [...stageEl.querySelectorAll('.letter-tile')];
+
+    function syncSlots() {
+      slots.forEach((s, i) => {
+        if (picked[i]) {
+          s.textContent = picked[i].ch;
+          s.classList.add('filled');
+        } else {
+          s.textContent = '';
+          s.classList.remove('filled');
+        }
+      });
+    }
+
+    function resetSpell() {
+      picked = [];
+      tiles.forEach((t) => { t.disabled = false; });
+      syncSlots();
+    }
+
+    function checkComplete() {
+      if (picked.length < letters.length) return;
+      const attempt = picked.map((p) => p.ch).join('');
+      if (attempt === target.word) {
+        slots.forEach((s) => s.classList.add('solved'));
+        onQuestionCorrect(`Spelled "${cap(target.word)}" (${target.zh})!`, 'Super spelling! You spelled the word right!');
+      } else {
+        onQuestionWrong(`顺序不太对哦，点「听发音」或「提示一个字母」再拼一次！`, target.word, target.word);
+        setTimeout(resetSpell, 700);
+      }
+    }
+
+    tiles.forEach((tile) => {
+      tile.addEventListener('click', () => {
+        if (state.locked || tile.disabled || picked.length >= letters.length) return;
+        CoCoAudio.playPop(picked.length + 2);
+        tile.disabled = true;
+        picked.push({ id: tile.dataset.id, ch: tile.dataset.ch });
+        syncSlots();
+        checkComplete();
+      });
+    });
+
+    document.getElementById('btn-spell-hear').addEventListener('click', () => {
+      CoCoAudio.playPop(2);
+      CoCoAudio.speakEN(target.word);
+    });
+
+    document.getElementById('btn-spell-reset').addEventListener('click', () => {
+      CoCoAudio.playPop(1);
+      resetSpell();
+    });
+
+    document.getElementById('btn-spell-hint').addEventListener('click', () => {
+      if (state.locked || picked.length >= letters.length) return;
+      const nextChar = letters[picked.length];
+      const matchTile = tiles.find((t) => !t.disabled && t.dataset.ch === nextChar);
+      if (matchTile) {
+        matchTile.click();
+      } else {
+        resetSpell();
+        const firstTile = tiles.find((t) => !t.disabled && t.dataset.ch === letters[0]);
+        if (firstTile) firstTile.click();
+      }
+    });
+  }
+
+  // =========================================================
+  // PARENT LEARNING REPORT & MISTAKES NOTEBOOK MODAL
+  // =========================================================
+  const reportModal = document.getElementById('report-modal');
+  const reportBody = document.getElementById('report-body');
+
+  function renderReportModal() {
+    const mathAcc = state.mathAttempts > 0 ? Math.round((state.mathCorrect / state.mathAttempts) * 100) : 0;
+    const enAcc = state.enAttempts > 0 ? Math.round((state.enCorrect / state.enAttempts) * 100) : 0;
+    const wordEntries = Object.entries(state.masteredWords || {}).sort((a, b) => b[1] - a[1]);
+    const statEntries = Object.entries(state.lessonStats || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+
+    const mistakesHTML = state.mistakes.length === 0
+      ? '<p style="color:#0b6e52;font-weight:800;font-size:0.9rem;">太棒了！目前还没有错题记录，继续保持！</p>'
+      : `<div class="mistake-list">${state.mistakes.map((m) => `
+          <div class="mistake-row">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span class="mistake-badge ${m.category === 'english' ? 'en' : ''}">${m.category === 'english' ? '英语' : '数学'}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">第${m.lessonId}课 · ${m.summary} (错${m.count}次)</span>
+            </div>
+            <button class="toy-btn sky" style="padding:4px 10px;font-size:0.78rem;" data-retry-lesson="${m.lessonId}">重练</button>
+          </div>
+        `).join('')}</div>`;
+
+    const wordsHTML = wordEntries.length === 0
+      ? '<p style="color:#64748b;font-weight:700;font-size:0.88rem;">完成任意一课的第 6–8 题英语实战后，这里会自动点亮已掌握的英语词！</p>'
+      : `<div class="mastered-words-wrap">${wordEntries.map(([w, cnt]) =>
+          `<button class="mastered-word-pill" data-say="${w}">${cap(w)} ×${cnt}</button>`
+        ).join('')}</div>`;
+
+    const lessonStatsHTML = statEntries.length === 0
+      ? '<p style="color:#64748b;font-weight:700;font-size:0.88rem;">完成一课（10题）后，这里会显示每课最高正确率与巩固建议。</p>'
+      : statEntries.map(([id, st]) => {
+          const lv = LEVELS.find((l) => l.id === Number(id));
+          const good = st.bestAccuracy >= 85;
+          return `
+            <div class="lesson-stat-row">
+              <span>第${id}课 · ${lv ? lv.titleZh : ''}（练过 ${st.attempts} 次）</span>
+              <span class="acc-pill ${good ? 'good' : 'warn'}">${good ? '精通' : '需巩固'} ${st.bestAccuracy}%</span>
+            </div>
+          `;
+        }).join('');
+
+    reportBody.innerHTML = `
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-val">${state.totalAnswered}</div>
+          <div class="kpi-label">累计答对题数</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val mint">${state.mathAttempts > 0 ? `${mathAcc}%` : '--'}</div>
+          <div class="kpi-label">数学一次正确率</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val sky">${state.enAttempts > 0 ? `${enAcc}%` : '--'}</div>
+          <div class="kpi-label">英语实战正确率</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val coral">${wordEntries.length} 词</div>
+          <div class="kpi-label">已掌握英语词汇</div>
+        </div>
+      </div>
+
+      <div class="report-section">
+        <h3>
+          <span>🎯 错题本与薄弱点（共 ${state.mistakes.length} 条）</span>
+          ${state.mistakes.length > 0 ? '<button class="toy-btn outline" id="btn-clear-mistakes" style="padding:4px 10px;font-size:0.76rem;">清空已掌握错题</button>' : ''}
+        </h3>
+        ${mistakesHTML}
+      </div>
+
+      <div class="report-section">
+        <h3><span>🔤 已掌握英语词汇墙（点击可跟读）</span></h3>
+        ${wordsHTML}
+      </div>
+
+      <div class="report-section">
+        <h3><span>📈 各课掌握度明细</span></h3>
+        ${lessonStatsHTML}
+      </div>
+    `;
+
+    reportBody.querySelectorAll('[data-retry-lesson]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lid = Number(btn.dataset.retryLesson);
+        reportModal.classList.add('hidden');
+        startLevel(lid);
+      });
+    });
+
+    reportBody.querySelectorAll('[data-say]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        CoCoAudio.playPop(3);
+        CoCoAudio.speakEN(btn.dataset.say);
+      });
+    });
+
+    const clearBtn = document.getElementById('btn-clear-mistakes');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        state.mistakes = [];
+        saveProgress();
+        renderReportModal();
+      });
+    }
+  }
+
   // ---------- Sticker Modal ----------
   function renderStickerAlbum() {
     stickerGrid.innerHTML = '';
@@ -2206,6 +2661,18 @@
     if (e.target === stickerModal) stickerModal.classList.add('hidden');
   });
 
+  document.getElementById('btn-report').addEventListener('click', () => {
+    CoCoAudio.playPop(3);
+    renderReportModal();
+    reportModal.classList.remove('hidden');
+  });
+  document.getElementById('btn-close-report').addEventListener('click', () => {
+    reportModal.classList.add('hidden');
+  });
+  reportModal.addEventListener('click', (e) => {
+    if (e.target === reportModal) reportModal.classList.add('hidden');
+  });
+
   // Level Complete Modal Buttons
   document.getElementById('btn-lc-map').addEventListener('click', () => {
     levelModal.classList.add('hidden');
@@ -2224,6 +2691,7 @@
   document.getElementById('ico-star').innerHTML = CoCoIcons.get('star', 22);
   document.getElementById('ico-streak').innerHTML = CoCoIcons.get('flame', 22);
   document.getElementById('ico-back-map').innerHTML = CoCoIcons.get('map', 20);
+  document.getElementById('ico-report').innerHTML = CoCoIcons.get('chart', 20);
   soundBtn.innerHTML = CoCoIcons.get('soundOn', 24);
 
   const onlineKidsEl = document.getElementById('online-kids');
@@ -2239,19 +2707,27 @@
     unlockedLevel: state.unlockedLevel,
     levelStars: state.levelStars,
     freeUnlock: state.freeUnlock,
-    totalAnswered: state.totalAnswered
+    totalAnswered: state.totalAnswered,
+    mathCorrect: state.mathCorrect,
+    mathAttempts: state.mathAttempts,
+    enCorrect: state.enCorrect,
+    enAttempts: state.enAttempts,
+    masteredWords: state.masteredWords,
+    lessonStats: state.lessonStats,
+    mistakes: state.mistakes
   }).then((hydrated) => {
-    if (
-      hydrated.stars !== state.stars ||
-      hydrated.unlockedLevel !== state.unlockedLevel ||
-      Object.keys(hydrated.levelStars).length !== Object.keys(state.levelStars).length
-    ) {
-      state.stars = hydrated.stars;
-      state.unlockedLevel = hydrated.unlockedLevel;
-      state.levelStars = hydrated.levelStars;
-      state.totalAnswered = hydrated.totalAnswered;
-      updateHUD();
-      if (state.view === 'map') renderMap();
-    }
+    state.stars = hydrated.stars;
+    state.unlockedLevel = hydrated.unlockedLevel;
+    state.levelStars = hydrated.levelStars;
+    state.totalAnswered = hydrated.totalAnswered;
+    state.mathCorrect = hydrated.mathCorrect;
+    state.mathAttempts = hydrated.mathAttempts;
+    state.enCorrect = hydrated.enCorrect;
+    state.enAttempts = hydrated.enAttempts;
+    state.masteredWords = hydrated.masteredWords;
+    state.lessonStats = hydrated.lessonStats;
+    state.mistakes = hydrated.mistakes;
+    updateHUD();
+    if (state.view === 'map') renderMap();
   });
 })();

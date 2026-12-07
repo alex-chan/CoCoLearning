@@ -1,38 +1,48 @@
 /* =========================================================
-   CoCo Version-Proof Persistent Learning Progress Storage
-   - Single permanent localStorage key: "coco_learning_progress"
-   - Automatic migration from legacy keys (never loses progress on updates)
-   - Dual-mirror to IndexedDB for extra durability
-   - Export / Import JSON backup support
+   CoCo Version-Proof Persistent Learning Progress & Analytics
+   - Permanent localStorage key: "coco_learning_progress"
+   - Dual-mirror to IndexedDB (never loses progress on updates)
+   - Tracks Math & English accuracy, mastered words, lesson stats & mistakes
    ========================================================= */
 
 const CoCoStorage = (() => {
   const PERMANENT_KEY = 'coco_learning_progress';
   const IDB_NAME = 'CoCoLearningDB';
   const IDB_STORE = 'progress';
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
 
   function defaultData() {
     return {
       schemaVersion: SCHEMA_VERSION,
       stars: 0,
       unlockedLevel: 1,
-      levelStars: {}, // { "1": 3, "2": 2, ... }
+      levelStars: {},      // { "1": 3, ... }
       freeUnlock: false,
       totalAnswered: 0,
+      mathCorrect: 0,
+      mathAttempts: 0,
+      enCorrect: 0,
+      enAttempts: 0,
+      masteredWords: {},   // { "apple": 3, "plus": 2, ... }
+      lessonStats: {},     // { "1": { attempts: 1, bestAccuracy: 90, lastPlayedAt: ... } }
+      mistakes: [],        // [{ key, lessonId, category, zh, en, answer, count, ts }]
       updatedAt: Date.now()
     };
   }
 
-  // Safely merge legacy keys so version updates NEVER wipe user progress
   function migrateFromLegacy(base) {
-    const merged = { ...base, levelStars: { ...(base.levelStars || {}) } };
+    const merged = {
+      ...defaultData(),
+      ...base,
+      levelStars: { ...(base.levelStars || {}) },
+      masteredWords: { ...(base.masteredWords || {}) },
+      lessonStats: { ...(base.lessonStats || {}) },
+      mistakes: Array.isArray(base.mistakes) ? base.mistakes : []
+    };
 
-    // Legacy v1 key
     const v1Stars = Number(localStorage.getItem('coco_stars') || 0);
     if (v1Stars > merged.stars) merged.stars = v1Stars;
 
-    // Legacy v2 keys
     const v2Stars = Number(localStorage.getItem('coco_v2_stars') || 0);
     if (v2Stars > merged.stars) merged.stars = v2Stars;
 
@@ -60,13 +70,14 @@ const CoCoStorage = (() => {
           ...data,
           ...parsed,
           levelStars: { ...(parsed.levelStars || {}) },
+          masteredWords: { ...(parsed.masteredWords || {}) },
+          lessonStats: { ...(parsed.lessonStats || {}) },
+          mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
           schemaVersion: SCHEMA_VERSION
         };
       }
     } catch {}
-
-    data = migrateFromLegacy(data);
-    return data;
+    return migrateFromLegacy(data);
   }
 
   function openIDB() {
@@ -110,13 +121,35 @@ const CoCoStorage = (() => {
     }
   }
 
-  // Merge two progress snapshots, always keeping the higher progress (never regressing)
   function mergeProgress(a, b) {
     if (!b) return a;
     const mergedLevelStars = { ...(a.levelStars || {}) };
     Object.entries(b.levelStars || {}).forEach(([k, v]) => {
       mergedLevelStars[k] = Math.max(Number(mergedLevelStars[k] || 0), Number(v || 0));
     });
+
+    const mergedWords = { ...(a.masteredWords || {}) };
+    Object.entries(b.masteredWords || {}).forEach(([k, v]) => {
+      mergedWords[k] = Math.max(Number(mergedWords[k] || 0), Number(v || 0));
+    });
+
+    const mergedLessonStats = { ...(a.lessonStats || {}) };
+    Object.entries(b.lessonStats || {}).forEach(([k, v]) => {
+      const cur = mergedLessonStats[k];
+      if (!cur) mergedLessonStats[k] = v;
+      else {
+        mergedLessonStats[k] = {
+          attempts: Math.max(cur.attempts || 0, v.attempts || 0),
+          bestAccuracy: Math.max(cur.bestAccuracy || 0, v.bestAccuracy || 0),
+          lastPlayedAt: Math.max(cur.lastPlayedAt || 0, v.lastPlayedAt || 0)
+        };
+      }
+    });
+
+    const mistakes = (a.mistakes && a.mistakes.length >= (b.mistakes || []).length)
+      ? a.mistakes
+      : (b.mistakes || []);
+
     return {
       schemaVersion: SCHEMA_VERSION,
       stars: Math.max(Number(a.stars || 0), Number(b.stars || 0)),
@@ -124,6 +157,13 @@ const CoCoStorage = (() => {
       levelStars: mergedLevelStars,
       freeUnlock: Boolean(a.freeUnlock),
       totalAnswered: Math.max(Number(a.totalAnswered || 0), Number(b.totalAnswered || 0)),
+      mathCorrect: Math.max(Number(a.mathCorrect || 0), Number(b.mathCorrect || 0)),
+      mathAttempts: Math.max(Number(a.mathAttempts || 0), Number(b.mathAttempts || 0)),
+      enCorrect: Math.max(Number(a.enCorrect || 0), Number(b.enCorrect || 0)),
+      enAttempts: Math.max(Number(a.enAttempts || 0), Number(b.enAttempts || 0)),
+      masteredWords: mergedWords,
+      lessonStats: mergedLessonStats,
+      mistakes,
       updatedAt: Date.now()
     };
   }
@@ -136,6 +176,13 @@ const CoCoStorage = (() => {
       levelStars: data.levelStars || {},
       freeUnlock: Boolean(data.freeUnlock),
       totalAnswered: Number(data.totalAnswered || 0),
+      mathCorrect: Number(data.mathCorrect || 0),
+      mathAttempts: Number(data.mathAttempts || 0),
+      enCorrect: Number(data.enCorrect || 0),
+      enAttempts: Number(data.enAttempts || 0),
+      masteredWords: data.masteredWords || {},
+      lessonStats: data.lessonStats || {},
+      mistakes: (data.mistakes || []).slice(0, 30),
       updatedAt: Date.now()
     };
     try {
