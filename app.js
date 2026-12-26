@@ -32,6 +32,7 @@
     mistakes: savedProgress.mistakes || [],
     inProgressLessons: savedProgress.inProgressLessons || {},
     solvedSet: new Set(savedProgress.solvedKeys || []),
+    sessionSeenKeys: new Set(),
 
     // Active level session
     activeLevelId: 1,
@@ -84,19 +85,29 @@
     });
   }
 
-  // Pick a question candidate not yet in solvedSet (default-skip already-solved questions!)
-  function pickFresh(genFn, keyFn, maxTries = 12) {
-    let candidate = genFn();
+  // Strictly prevent duplicate questions within a lesson AND prefer unsolved questions across sessions
+  function pickFresh(genFn, keyFn, maxTries = 32) {
+    let fallbackNotInSession = null;
+    let fallbackKey = null;
+    let candidate = null;
     for (let i = 0; i < maxTries; i++) {
+      candidate = genFn();
       const k = keyFn(candidate);
-      if (!state.solvedSet.has(k)) {
+      if (!state.sessionSeenKeys.has(k) && !state.solvedSet.has(k)) {
+        state.sessionSeenKeys.add(k);
         state.currentQuestionKey = k;
         return candidate;
       }
-      candidate = genFn();
+      if (!fallbackNotInSession && !state.sessionSeenKeys.has(k)) {
+        fallbackNotInSession = candidate;
+        fallbackKey = k;
+      }
     }
-    state.currentQuestionKey = keyFn(candidate);
-    return candidate;
+    const chosen = fallbackNotInSession || candidate;
+    const chosenKey = fallbackKey || keyFn(chosen);
+    state.sessionSeenKeys.add(chosenKey);
+    state.currentQuestionKey = chosenKey;
+    return chosen;
   }
 
   function updateHUD() {
@@ -222,16 +233,17 @@
   }
 
   function buildLevelTopbar(level) {
+    const isEnSlot = (i) => (i === 2 || i === 3 || i === 6 || i === 7 || i === 9);
     const dots = Array.from({ length: QUESTIONS_PER_LEVEL }, (_, i) => {
-      let cls = (i >= 5 && i <= 7) ? 'en-dot' : '';
-      let content = (i >= 5 && i <= 7) ? 'En' : (i + 1);
+      let cls = isEnSlot(i) ? 'en-dot' : '';
+      let content = isEnSlot(i) ? 'En' : (i + 1);
       if (i < state.qResults.length) {
         cls += state.qResults[i] === 'ok' ? ' done-ok' : ' done-retry';
         content = '✓';
       } else if (i === state.qIndex) {
         cls += ' active';
       }
-      return `<div class="q-dot ${cls.trim()}" title="${i >= 5 && i <= 7 ? '英语互动练习' : '数学闯关题'}">${content}</div>`;
+      return `<div class="q-dot ${cls.trim()}" title="${isEnSlot(i) ? '英语发音与互动练习' : '数学闯关题'}">${content}</div>`;
     }).join('');
 
     const lessonIco = CoCoIcons.forLesson(level.id, 28);
@@ -416,7 +428,7 @@
       : `Accuracy: ${accuracy}%. Let's practice one more time!`;
     document.getElementById('lc-stars').innerHTML = CoCoIcons.stars(earnedStars, 3, 40);
     document.getElementById('lc-score').textContent =
-      `本课 10 题完成（数学 7 题 + 英语 3 题）· 一次答对 ${perfectCount}/10 题（正确率 ${accuracy}%）`;
+      `本课 10 题完成（数学 5 题 + 英语发音与实战 5 题）· 一次答对 ${perfectCount}/10 题（正确率 ${accuracy}%）`;
 
     const nextBtn = document.getElementById('btn-lc-next');
     nextBtn.classList.toggle('hidden', earnedStars === 0 || level.id >= LEVELS.length);
@@ -575,6 +587,7 @@
   function startLevel(levelId, forceRestart = false) {
     state.view = 'level';
     state.activeLevelId = levelId;
+    state.sessionSeenKeys = new Set();
     const saved = !forceRestart ? state.inProgressLessons[levelId] : null;
     if (saved && saved.qIndex > 0 && saved.qIndex < QUESTIONS_PER_LEVEL) {
       state.qIndex = saved.qIndex;
@@ -603,20 +616,23 @@
     const level = LEVELS.find((l) => l.id === state.activeLevelId);
     const qi = state.qIndex;
 
-    // Questions 6, 7, 8 (indices 5, 6, 7) are Active English Practice in EVERY lesson!
-    if (qi === 5) return renderEnListenQ(level);
-    if (qi === 6) return renderEnWordMatchQ(level);
-    if (qi === 7) return renderEnSpellQ(level);
+    // 5 Active English Pronunciation & Practice Questions in EVERY lesson!
+    if (qi === 2) return renderEnListenQ(level);         // 🎧 听音选图
+    if (qi === 3) return renderEnPronouncePickQ(level);  // 🔊 听音辨词（3选1发音）
+    if (qi === 6) return renderEnSpeakAloudQ(level);     // 🎙️ 英语大声跟读
+    if (qi === 7) return renderEnWordMatchQ(level);      // 🔤 认词听音配对
+    if (qi === 9) return renderEnSpellQ(level);          // ✨ 听音拼单词
 
-    // Map math question index (0..4, 8..9 -> 0..6) cleanly for multi-part lessons
-    const mq = qi < 5 ? qi : qi - 3;
+    // Map remaining 5 math slots (qi: 0, 1, 4, 5, 8 -> mq: 0, 1, 2, 3, 4)
+    const mqMap = { 0: 0, 1: 1, 4: 2, 5: 3, 8: 4 };
+    const mq = mqMap[qi] ?? 0;
 
     switch (level.id) {
       // ---- 一年级上册 · 20 课 (Lessons 1–20) ----
-      case 1:  return mq < 4 ? renderCountQ(level, 1, 5) : renderOrdinalQ(level);
+      case 1:  return mq < 3 ? renderCountQ(level, 1, 5) : renderOrdinalQ(level);
       case 2:  return renderCountQ(level, 6, 10);
       case 3:  return renderCompareQ(level, 1, 10);
-      case 4:  return mq < 4 ? renderPositionQ(level) : renderFrontBehindQ(level);
+      case 4:  return mq < 3 ? renderPositionQ(level) : renderFrontBehindQ(level);
       case 5:  return renderBondQ(level, 3, 5);
       case 6:  return renderCalcQ(level, { mode: 'add5' });
       case 7:  return renderCalcQ(level, { mode: 'sub5zero' });
@@ -624,7 +640,7 @@
       case 9:  return renderBondQ(level, 6, 10);
       case 10: return renderCalcQ(level, { mode: 'add10' });
       case 11: return renderCalcQ(level, { mode: 'sub10' });
-      case 12: return renderChainCalcQ(level, false, mq < 4 ? 'add' : 'sub');
+      case 12: return renderChainCalcQ(level, false, mq < 3 ? 'add' : 'sub');
       case 13: return renderChainCalcQ(level, true);
       case 14: return renderBundlesQ(level, 11, 20);
       case 15: return renderCompareQ(level, 11, 20);
@@ -633,7 +649,7 @@
       case 18: return renderCalcQ(level, { mode: 'makeTen9' });
       case 19: return renderCalcQ(level, { mode: 'makeTen876' });
       case 20: // Term 1 Grand Review
-        if (mq === 0 || mq === 5) return renderPositionQ(level);
+        if (mq === 0) return renderPositionQ(level);
         if (mq === 1) return render3DShapeQ(level);
         if (mq === 2) return renderClockQ(level);
         if (mq === 3) return renderChainCalcQ(level, false, 'add');
@@ -651,16 +667,16 @@
       case 29: return renderSortQ(level, false);
       case 30: return renderBundlesQ(level, 10, 100, true);
       case 31: return renderBundlesQ(level, 21, 99, false);
-      case 32: return mq < 4 ? renderCompareQ(level, 21, 99) : renderHundredChartQ(level);
+      case 32: return mq < 3 ? renderCompareQ(level, 21, 99) : renderHundredChartQ(level);
       case 33: return renderCalcQ(level, { mode: 'tensAddSub' });
-      case 34: return mq < 4 ? renderMoneyQ(level, 'wallet') : renderYuanJiaoQ(level);
+      case 34: return mq < 3 ? renderMoneyQ(level, 'wallet') : renderYuanJiaoQ(level);
       case 35: return renderMoneyQ(level, 'shop');
       case 36: return renderChangeQ(level);
       case 37: return renderParensQ(level);
       case 38: return renderCalcQ(level, { mode: 'twoDigitAddSub' });
       case 39: return renderPatternQ(level);
       case 40: // Grade 1 Grand Finale
-        if (mq === 0 || mq === 5) return renderShapePuzzleQ(level);
+        if (mq === 0) return renderShapePuzzleQ(level);
         if (mq === 1) return renderParensQ(level);
         if (mq === 2) return renderChangeQ(level);
         if (mq === 3) return renderPatternQ(level);
@@ -790,98 +806,97 @@
 
   // ---------- Renderer 3: Visual Addition & Subtraction (Levels 3, 6, 8, 12) ----------
   function renderCalcQ(level, opts) {
-    let a, b, op, ans;
-    let showVisuals = true;
     const theme = pickRandom(COUNT_THEMES);
 
-    if (opts.mode === 'add5') {
-      op = '+';
-      ans = randInt(2, 5);
-      a = randInt(1, ans - 1);
-      b = ans - a;
-    } else if (opts.mode === 'sub5zero') {
-      op = '-';
-      a = randInt(1, 5);
-      b = Math.random() < 0.35 ? a : randInt(0, a); // includes 0!
-      ans = a - b;
-    } else if (opts.mode === 'add10') {
-      op = '+';
-      ans = randInt(5, 10);
-      a = randInt(1, ans - 1);
-      b = ans - a;
-    } else if (opts.mode === 'sub10') {
-      op = '-';
-      a = randInt(5, 10);
-      b = randInt(1, a - 1);
-      ans = a - b;
-    } else if (opts.mode === 'tenPlus') {
-      op = Math.random() < 0.5 ? '+' : '-';
-      const o = randInt(1, 9);
-      if (op === '+') { a = 10; b = o; ans = 10 + o; }
-      else { a = 10 + o; b = Math.random() < 0.5 ? o : 10; ans = a - b; }
-    } else if (opts.mode === 'makeTen9') {
-      op = '+';
-      a = 9;
-      b = randInt(2, 9);
-      ans = a + b;
-    } else if (opts.mode === 'makeTen876') {
-      op = '+';
-      a = pickRandom([8, 7, 6, 5, 4, 3, 2]);
-      b = randInt(Math.max(2, 11 - a), 9);
-      ans = a + b;
-    } else if (opts.mode === 'sub9') {
-      op = '-';
-      b = 9;
-      a = randInt(11, 18);
-      ans = a - b;
-    } else if (opts.mode === 'sub876') {
-      op = '-';
-      b = pickRandom([8, 7, 6]);
-      a = randInt(11, 10 + b - 1);
-      ans = a - b;
-    } else if (opts.mode === 'sub5432') {
-      op = '-';
-      b = pickRandom([5, 4, 3, 2]);
-      a = randInt(11, 10 + b - 1);
-      ans = a - b;
-    } else if (opts.mode === 'tensAddSub') {
-      showVisuals = false;
-      op = Math.random() < 0.55 ? '+' : '-';
-      if (op === '+') {
-        a = randInt(1, 5) * 10;
-        b = randInt(1, 4) * 10;
-        ans = a + b;
-      } else {
-        a = randInt(4, 9) * 10;
-        b = randInt(1, a / 10 - 1) * 10;
+    const { a, b, op, ans, showVisuals } = pickFresh(() => {
+      let a, b, op, ans;
+      let showVisuals = true;
+      if (opts.mode === 'add5') {
+        op = '+';
+        ans = randInt(2, 5);
+        a = randInt(1, ans - 1);
+        b = ans - a;
+      } else if (opts.mode === 'sub5zero') {
+        op = '-';
+        a = randInt(1, 5);
+        b = Math.random() < 0.35 ? a : randInt(0, a);
         ans = a - b;
-      }
-    } else {
-      // twoDigitAddSub
-      showVisuals = false;
-      op = Math.random() < 0.55 ? '+' : '-';
-      if (Math.random() < 0.45) {
-        // two-digit +/- 10 or 20
-        const d = pickRandom([10, 20, 30]);
-        if (op === '+') { a = randInt(12, 65); b = d; ans = a + b; }
-        else { a = randInt(d + 11, 95); b = d; ans = a - b; }
-      } else {
-        // two-digit +/- single digit without carry/borrow
+      } else if (opts.mode === 'add10') {
+        op = '+';
+        ans = randInt(5, 10);
+        a = randInt(1, ans - 1);
+        b = ans - a;
+      } else if (opts.mode === 'sub10') {
+        op = '-';
+        a = randInt(5, 10);
+        b = randInt(1, a - 1);
+        ans = a - b;
+      } else if (opts.mode === 'tenPlus') {
+        op = Math.random() < 0.5 ? '+' : '-';
+        const o = randInt(1, 9);
+        if (op === '+') { a = 10; b = o; ans = 10 + o; }
+        else { a = 10 + o; b = Math.random() < 0.5 ? o : 10; ans = a - b; }
+      } else if (opts.mode === 'makeTen9') {
+        op = '+';
+        a = 9;
+        b = randInt(2, 9);
+        ans = a + b;
+      } else if (opts.mode === 'makeTen876') {
+        op = '+';
+        a = pickRandom([8, 7, 6, 5, 4, 3, 2]);
+        b = randInt(Math.max(2, 11 - a), 9);
+        ans = a + b;
+      } else if (opts.mode === 'sub9') {
+        op = '-';
+        b = 9;
+        a = randInt(11, 18);
+        ans = a - b;
+      } else if (opts.mode === 'sub876') {
+        op = '-';
+        b = pickRandom([8, 7, 6]);
+        a = randInt(11, 10 + b - 1);
+        ans = a - b;
+      } else if (opts.mode === 'sub5432') {
+        op = '-';
+        b = pickRandom([5, 4, 3, 2]);
+        a = randInt(11, 10 + b - 1);
+        ans = a - b;
+      } else if (opts.mode === 'tensAddSub') {
+        showVisuals = false;
+        op = Math.random() < 0.55 ? '+' : '-';
         if (op === '+') {
-          a = randInt(21, 74);
-          b = randInt(1, Math.max(1, 9 - (a % 10)));
+          a = randInt(1, 5) * 10;
+          b = randInt(1, 4) * 10;
           ans = a + b;
         } else {
-          a = randInt(25, 89);
-          b = randInt(1, Math.max(1, a % 10));
+          a = randInt(4, 9) * 10;
+          b = randInt(1, a / 10 - 1) * 10;
           ans = a - b;
         }
+      } else {
+        showVisuals = false;
+        op = Math.random() < 0.55 ? '+' : '-';
+        if (Math.random() < 0.45) {
+          const d = pickRandom([10, 20, 30]);
+          if (op === '+') { a = randInt(12, 65); b = d; ans = a + b; }
+          else { a = randInt(d + 11, 95); b = d; ans = a - b; }
+        } else {
+          if (op === '+') {
+            a = randInt(21, 74);
+            b = randInt(1, Math.max(1, 9 - (a % 10)));
+            ans = a + b;
+          } else {
+            a = randInt(25, 89);
+            b = randInt(1, Math.max(1, a % 10));
+            ans = a - b;
+          }
+        }
       }
-    }
+      return { a, b, op, ans, showVisuals };
+    }, (c) => `calc:${opts.mode}:${c.a}${c.op}${c.b}`);
 
     const isSub = op === '-';
     const opWord = isSub ? 'minus' : 'plus';
-    state.currentQuestionKey = `calc:${opts.mode}:${a}${op}${b}`;
     state.currentPromptSummary = `${a} ${op} ${b} = ?`;
     const step = opts.mode === 'tensAddSub' ? 10 : 1;
     const choicesHTML = makeNumericChoices(ans, 0, 100, step).map((n) => `
@@ -1046,7 +1061,7 @@
 
   function render3DShapeQ(level) {
     const cards = shuffle(SHAPES_3D);
-    const target = pickRandom(cards);
+    const target = pickFresh(() => pickRandom(cards), (t) => `3d:${t.id}`);
 
     const cardsHTML = cards.map((s) => `
       <div class="shape-card" data-id="${s.id}" role="button" tabindex="0">
@@ -1101,8 +1116,11 @@
 
   // ---------- Renderer 5: Compare Seesaw (Levels 1 & 5) ----------
   function renderCompareQ(level, min, max) {
-    const left = randInt(min, max);
-    const right = Math.random() < 0.25 ? left : randInt(min, max);
+    const { left, right } = pickFresh(() => {
+      const l = randInt(min, max);
+      const r = Math.random() < 0.25 ? l : randInt(min, max);
+      return { left: l, right: r };
+    }, (c) => `cmp:${min}-${max}:${c.left}:${c.right}`);
     const op = left > right ? '>' : left < right ? '<' : '=';
     const theme = pickRandom(COUNT_THEMES);
     const tiltClass = left > right ? 'tilt-left' : left < right ? 'tilt-right' : 'tilt-even';
@@ -1254,7 +1272,7 @@
     const shapes = shuffle(pool);
     const colors = shuffle(COLORS);
     const cards = shapes.map((sh, i) => ({ shape: sh, color: colors[i % colors.length] }));
-    const target = pickRandom(cards);
+    const target = pickFresh(() => pickRandom(cards), (t) => `2d:${basicOnly ? 'b' : 'a'}:${t.shape.id}`);
 
     const cardsHTML = cards.map((item, idx) => `
       <div class="shape-card" data-idx="${idx}" role="button" tabindex="0">
@@ -1367,7 +1385,10 @@
 
   // ---------- Renderer 9: Tens & Ones Bundles (Levels 5 & 10) ----------
   function renderBundlesQ(level, min, max, tensOnly = false) {
-    const num = tensOnly ? randInt(1, 10) * 10 : randInt(min, max);
+    const num = pickFresh(
+      () => (tensOnly ? randInt(1, 10) * 10 : randInt(min, max)),
+      (n) => `bundles:${tensOnly ? 't' : 'n'}:${n}`
+    );
     const tens = Math.floor(num / 10);
     const ones = num % 10;
 
@@ -1611,8 +1632,10 @@
 
   // ---------- Renderer 12: Number Bonds 数的分与合 (Lessons 5 & 9) ----------
   function renderBondQ(level, minWhole, maxWhole) {
-    const whole = randInt(minWhole, maxWhole);
-    const partA = randInt(1, whole - 1);
+    const { whole, partA } = pickFresh(() => {
+      const w = randInt(minWhole, maxWhole);
+      return { whole: w, partA: randInt(1, w - 1) };
+    }, (c) => `bond:${c.whole}:${c.partA}`);
     const ans = whole - partA;
     const choicesHTML = makeNumericChoices(ans, 0, maxWhole).map((n) => `
       <button class="choice-btn" data-val="${n}">
@@ -2195,7 +2218,7 @@
       { qZh: '30 角 = （ ? ）元', ans: 3, unit: '元', coins: ['10角', '10角', '10角'] },
       { qZh: '20 角 = （ ? ）元', ans: 2, unit: '元', coins: ['10角', '10角'] }
     ];
-    const item = pickRandom(bank);
+    const item = pickFresh(() => pickRandom(bank), (it) => `yj:${it.qZh}`);
 
     const choicesHTML = makeNumericChoices(item.ans, 1, 30, item.ans >= 10 && item.ans % 10 === 0 ? 5 : 1).map((n) => `
       <button class="choice-btn" data-val="${n}">
@@ -2241,11 +2264,13 @@
 
   // ---------- Renderer 22: Parentheses 认识小括号 ( ) (Lesson 37) ----------
   function renderParensQ(level) {
-    const b = randInt(2, 5);
-    const c = randInt(2, 5);
-    const inner = b + c;
-    const a = randInt(inner + 1, inner + 8);
-    const ans = a - inner;
+    const { a, b, c, inner, ans } = pickFresh(() => {
+      const b0 = randInt(2, 5);
+      const c0 = randInt(2, 5);
+      const in0 = b0 + c0;
+      const a0 = randInt(in0 + 1, in0 + 8);
+      return { a: a0, b: b0, c: c0, inner: in0, ans: a0 - in0 };
+    }, (x) => `parens:${x.a}-(${x.b}+${x.c})`);
 
     const choicesHTML = makeNumericChoices(ans, 0, 20).map((n) => `
       <button class="choice-btn" data-val="${n}">
@@ -2337,7 +2362,23 @@
     { word: 'left', zh: '左边 ⬅', visual: '<span style="font-size:2rem;font-weight:900;color:#2a9ec4;">⬅</span>', spellable: true },
     { word: 'right', zh: '右边 ➡', visual: '<span style="font-size:2rem;font-weight:900;color:#05a87d;">➡</span>', spellable: true },
     { word: 'above', zh: '上面 ⬆', visual: '<span style="font-size:2rem;font-weight:900;color:#ff9f43;">⬆</span>', spellable: true },
-    { word: 'below', zh: '下面 ⬇', visual: '<span style="font-size:2rem;font-weight:900;color:#9b72ff;">⬇</span>', spellable: true }
+    { word: 'below', zh: '下面 ⬇', visual: '<span style="font-size:2rem;font-weight:900;color:#9b72ff;">⬇</span>', spellable: true },
+    // Extra Kawaii Illustrated Objects & Tens (all have pre-generated child-voice MP3s!)
+    { word: 'balloon', zh: '气球', art: 'balloon', spellable: false },
+    { word: 'teddy bear', zh: '玩具熊', art: 'teddy', spellable: false },
+    { word: 'ice cream', zh: '冰淇淋', art: 'icecream', spellable: false },
+    { word: 'thirty', zh: '三十', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">30</span>', spellable: false },
+    { word: 'forty', zh: '四十', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">40</span>', spellable: true },
+    { word: 'sixty', zh: '六十', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">60</span>', spellable: true },
+    { word: 'seventy', zh: '七十', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">70</span>', spellable: false },
+    { word: 'eighty', zh: '八十', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">80</span>', spellable: false },
+    { word: 'ninety', zh: '九十', visual: '<span style="font-size:2.1rem;font-weight:900;color:#3a86ff;">90</span>', spellable: false },
+    { word: 'one hundred', zh: '一百', visual: '<span style="font-size:1.95rem;font-weight:900;color:#ff6b6b;">100</span>', spellable: false },
+    { word: 'purple', zh: '紫色', visual: '<span style="display:inline-block;width:36px;height:36px;border-radius:50%;background:#9B5DE5;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15);"></span>', spellable: false },
+    { word: 'orange', zh: '橙色', visual: '<span style="display:inline-block;width:36px;height:36px;border-radius:50%;background:#FF924C;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15);"></span>', spellable: false },
+    { word: 'rectangle', zh: '长方形', visual: '<svg width="46" height="36" viewBox="0 0 70 50"><rect x="4" y="6" width="62" height="38" rx="6" fill="#FF9F43" stroke="#fff" stroke-width="3"/></svg>', spellable: false },
+    { word: 'sphere', zh: '球体', visual: '<svg width="42" height="42" viewBox="0 0 60 60"><circle cx="30" cy="30" r="24" fill="#FFD166" stroke="#D97706" stroke-width="3"/></svg>', spellable: false },
+    { word: 'cylinder', zh: '圆柱', visual: '<svg width="42" height="42" viewBox="0 0 64 64"><path d="M16 18v28a16 7 0 0 0 32 0V18z" fill="#06D6A0" stroke="#047857" stroke-width="2.5"/><ellipse cx="32" cy="18" rx="16" ry="7" fill="#7BF0CE" stroke="#047857" stroke-width="2.5"/></svg>', spellable: false }
   ];
 
   function renderEnItemVisual(it, size = 44) {
@@ -2348,14 +2389,180 @@
     const base = spellOnly ? EN_VISUAL_BANK.filter((x) => x.spellable) : EN_VISUAL_BANK;
     const lessonSays = new Set((level.words || []).map((w) => String(w.say || '').toLowerCase()));
     const preferred = base.filter((x) => lessonSays.has(x.word));
-    // Prefer words not yet solved in this English mode (default skip solved!)
-    const freshPreferred = preferred.filter((x) => !state.solvedSet.has(`${tag}:${x.word}`));
-    const freshBase = base.filter((x) => !state.solvedSet.has(`${tag}:${x.word}`));
-    const pool = freshPreferred.length ? freshPreferred : (freshBase.length ? freshBase : (preferred.length ? preferred : base));
+
+    // Strictly avoid repeating ANY English word inside the same 10-question lesson!
+    const notInSession = (arr) => arr.filter((x) => !state.sessionSeenKeys.has(`en_word:${x.word}`));
+    const freshUnsolved = (arr) => notInSession(arr).filter((x) => !state.solvedSet.has(`${tag}:${x.word}`));
+
+    const pool =
+      freshUnsolved(preferred).length ? freshUnsolved(preferred) :
+      freshUnsolved(base).length ? freshUnsolved(base) :
+      notInSession(preferred).length ? notInSession(preferred) :
+      notInSession(base).length ? notInSession(base) : base;
+
     const target = pickRandom(pool);
+    state.sessionSeenKeys.add(`en_word:${target.word}`);
     state.currentQuestionKey = `${tag}:${target.word}`;
     const distractors = shuffle(base.filter((x) => x.word !== target.word)).slice(0, 3);
     return { target, choices: shuffle([target, ...distractors]) };
+  }
+
+  // ---- NEW: Pronunciation Discrimination (听音辨词：点听3个发音，选出与图片匹配的正确英语发音！) ----
+  function renderEnPronouncePickQ(level) {
+    state.currentCategory = 'english';
+    const { target, choices } = pickEnPoolForLesson(level, false, 'en_pron');
+    const threeOptions = shuffle([target, ...choices.filter((c) => c.word !== target.word).slice(0, 2)]);
+    state.currentWord = target.word;
+    state.currentPromptSummary = `英语辨音：${cap(target.word)} (${target.zh})`;
+
+    const labels = ['A', 'B', 'C'];
+    const cardsHTML = threeOptions.map((opt, idx) => `
+      <div class="pronounce-card" data-word="${opt.word}" data-idx="${idx}">
+        <button class="pronounce-listen-btn" data-say="${opt.word}" title="点击听发音 ${labels[idx]}">
+          ${CoCoIcons.get('soundOn', 28)}
+        </button>
+        <div class="pronounce-label">发音 ${labels[idx]}</div>
+        <button class="toy-btn mint" style="padding:7px 14px;font-size:0.88rem;" data-pick="${opt.word}">选这个 ✓</button>
+      </div>
+    `).join('');
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="en-practice-stage">
+        <span class="en-phase-tag">🔊 英语发音辨一辨 · Which Sound Matches?</span>
+        <div class="spell-visual-clue">
+          <div>${renderEnItemVisual(target, 54)}</div>
+          <div class="spell-clue-zh">${target.zh}</div>
+        </div>
+        <p style="font-weight:800;color:#4a5568;font-size:0.94rem;">分别点击下面 3 个蓝色小喇叭听发音，选出正确的那一个！</p>
+        <div class="pronounce-grid">${cardsHTML}</div>
+      </div>
+    `;
+
+    setMascotSpeech(
+      `先点下面 3 个小喇叭听一听，哪一个英语发音是「${target.zh}」呢？`,
+      'Tap each speaker to listen! Which English pronunciation matches the picture?',
+      true
+    );
+
+    stageEl.querySelectorAll('.pronounce-listen-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.pronounce-card');
+        stageEl.querySelectorAll('.pronounce-card').forEach((c) => c.classList.remove('playing'));
+        card.classList.add('playing');
+        CoCoAudio.speakEN(btn.dataset.say).then(() => card.classList.remove('playing'));
+      });
+    });
+
+    stageEl.querySelectorAll('[data-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (state.locked) return;
+        const card = btn.closest('.pronounce-card');
+        if (btn.dataset.pick === target.word) {
+          card.classList.add('correct');
+          onQuestionCorrect(`Yes! ${cap(target.word)} = ${target.zh}!`, 'Awesome English! You are getting so good!');
+        } else {
+          card.classList.add('wrong');
+          onQuestionWrong('再点一遍另外几个小喇叭听一听，仔细辨别发音哦！', 'Tap a speaker to hear it!', 'Tap a speaker to hear it!');
+          setTimeout(() => card.classList.remove('wrong'), 500);
+        }
+      });
+    });
+  }
+
+  // ---- NEW: Follow-Along Speak Aloud (英语大声跟读挑战 + 麦克风识别 / 自由打卡) ----
+  function renderEnSpeakAloudQ(level) {
+    state.currentCategory = 'english';
+    const { target } = pickEnPoolForLesson(level, false, 'en_speak');
+    state.currentWord = target.word;
+    state.currentPromptSummary = `英语跟读：${cap(target.word)} (${target.zh})`;
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    stageEl.innerHTML = `
+      ${buildLevelTopbar(level)}
+      <div class="en-practice-stage">
+        <span class="en-phase-tag">🎙️ 英语大声跟读 · Listen &amp; Say It Out Loud!</span>
+        <div class="spell-visual-clue">
+          <div>${renderEnItemVisual(target, 54)}</div>
+          <div class="speak-word-big">${cap(target.word)}</div>
+          <div class="spell-clue-zh">${target.zh}</div>
+        </div>
+        <div class="spell-actions">
+          <button class="toy-btn sky" id="btn-speak-demo">${CoCoIcons.get('soundOn', 20)} 听 CoCo 范读</button>
+          ${SpeechRec ? '<button class="mic-btn" id="btn-mic-start">🎙️ 点击麦克风跟读</button>' : ''}
+          <button class="toy-btn mint" id="btn-speak-done">🌟 我大声读出来啦！</button>
+        </div>
+        <div class="mic-status" id="mic-status">先听一遍 CoCo 的标准童声发音，再大声跟着读出来吧！</div>
+      </div>
+    `;
+
+    setMascotSpeech(
+      `跟着 CoCo 大声读出英语单词「${cap(target.word)}」（${target.zh}）！`,
+      'Listen to me, then say the English word out loud!',
+      true
+    );
+    // Play target word right after intro finishes
+    setTimeout(() => {
+      if (state.view === 'level' && state.currentWord === target.word && !state.locked) {
+        CoCoAudio.speakEN(target.word);
+      }
+    }, 2400);
+
+    document.getElementById('btn-speak-demo').addEventListener('click', () => {
+      CoCoAudio.playPop(3);
+      CoCoAudio.speakEN(target.word);
+    });
+
+    document.getElementById('btn-speak-done').addEventListener('click', () => {
+      if (state.locked) return;
+      onQuestionCorrect(`Great speaking! "${cap(target.word)}"!`, 'Your pronunciation sounds awesome!');
+    });
+
+    const micBtn = document.getElementById('btn-mic-start');
+    const statusEl = document.getElementById('mic-status');
+    if (micBtn && SpeechRec) {
+      micBtn.addEventListener('click', () => {
+        if (state.locked) return;
+        try {
+          CoCoAudio.stopSpeech();
+          const rec = new SpeechRec();
+          rec.lang = 'en-US';
+          rec.interimResults = false;
+          rec.maxAlternatives = 3;
+          micBtn.classList.add('listening');
+          micBtn.textContent = '🎙️ 正在听你读... 请大声说！';
+          statusEl.textContent = `请对着麦克风大声说：${cap(target.word)}`;
+
+          rec.onresult = (e) => {
+            micBtn.classList.remove('listening');
+            micBtn.textContent = '🎙️ 点击麦克风跟读';
+            const heard = Array.from(e.results[0] || []).map((r) => r.transcript.toLowerCase().trim());
+            const expected = target.word.toLowerCase();
+            const matched = heard.some((h) => h.includes(expected) || expected.includes(h));
+            if (matched) {
+              statusEl.textContent = `🎉 听清啦！你读出了 "${heard[0]}"，发音超棒！`;
+              onQuestionCorrect(`Awesome! You said "${cap(target.word)}"!`, 'Your pronunciation sounds awesome!');
+            } else {
+              statusEl.textContent = `刚刚听到 "${heard[0] || '...'}"，再听一遍范读大声试一次（或点绿色按钮完成）！`;
+              CoCoAudio.speakEN(target.word);
+            }
+          };
+          rec.onerror = () => {
+            micBtn.classList.remove('listening');
+            micBtn.textContent = '🎙️ 点击麦克风跟读';
+            statusEl.textContent = '如果没开麦克风权限，大声读完直接点绿色「🌟 我大声读出来啦！」也可以哦！';
+          };
+          rec.onend = () => {
+            micBtn.classList.remove('listening');
+            micBtn.textContent = '🎙️ 点击麦克风跟读';
+          };
+          rec.start();
+        } catch {
+          statusEl.textContent = '大声读完直接点绿色「🌟 我大声读出来啦！」即可过关！';
+        }
+      });
+    }
   }
 
   // ---- Q6: Listen & Match (Pure English Audio -> Pick Visual Card) ----

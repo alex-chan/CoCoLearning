@@ -318,5 +318,13 @@ window.COCO_TTS_MANIFEST = {
   "tap the speaker to hear the word again!": "audio/en/tap_the_speaker_to_hear_the_word_again.mp3",
   "tap the speaker to hear the word again": "audio/en/tap_the_speaker_to_hear_the_word_again.mp3",
   "awesome english! you are getting so good!": "audio/en/awesome_english_you_are_getting_so_good.mp3",
-  "awesome english you are getting so good": "audio/en/awesome_english_you_are_getting_so_good.mp3"
+  "awesome english you are getting so good": "audio/en/awesome_english_you_are_getting_so_good.mp3",
+  "tap each speaker to listen! which english pronunciation matches the picture?": "audio/en/tap_each_speaker_to_listen_which_english_pronunciation_matches_the_picture.mp3",
+  "tap each speaker to listen which english pronunciation matches the picture": "audio/en/tap_each_speaker_to_listen_which_english_pronunciation_matches_the_picture.mp3",
+  "listen to me, then say the english word out loud!": "audio/en/listen_to_me_then_say_the_english_word_out_loud.mp3",
+  "listen to me then say the english word out loud": "audio/en/listen_to_me_then_say_the_english_word_out_loud.mp3",
+  "your pronunciation sounds awesome!": "audio/en/your_pronunciation_sounds_awesome.mp3",
+  "your pronunciation sounds awesome": "audio/en/your_pronunciation_sounds_awesome.mp3",
+  "tap a speaker to hear it!": "audio/en/tap_a_speaker_to_hear_it.mp3",
+  "tap a speaker to hear it": "audio/en/tap_a_speaker_to_hear_it.mp3"
 };

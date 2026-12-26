@@ -179,7 +179,11 @@ PHRASES = [
     "Super spelling! You spelled the word right!",
     "English challenge! Listen and choose the right answer!",
     "Tap the speaker to hear the word again!",
-    "Awesome English! You are getting so good!"
+    "Awesome English! You are getting so good!",
+    "Tap each speaker to listen! Which English pronunciation matches the picture?",
+    "Listen to me, then say the English word out loud!",
+    "Your pronunciation sounds awesome!",
+    "Tap a speaker to hear it!"
 ]
 
 
